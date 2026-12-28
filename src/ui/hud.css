@@ -1,0 +1,19 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,system-ui,-apple-system,sans-serif;color:#eef3f8;background:radial-gradient(ellipse at 50% 42%,#2c4359 0%,#22374c 45%,#1a2a3b 100%)}
+#app,canvas{position:fixed;inset:0}canvas{display:block}
+.card{position:fixed;z-index:20;background:rgba(20,32,46,.72);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.35)}
+#title{top:18px;left:18px;padding:12px 16px}#title h1{margin:0;font-size:15px;letter-spacing:.06em}
+#title p{margin:3px 0 0;font-size:11px;letter-spacing:.08em;color:#b9c7d6}#title .concept{letter-spacing:0;font-style:italic;color:#93a7ba}
+#tour{top:18px;right:18px;padding:10px 12px;text-align:right}#tour .status{font-size:10px;letter-spacing:.09em;color:#b9c7d6;margin-bottom:7px}
+button{font:inherit;color:#e7eef5;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px}
+button:hover{background:rgba(255,255,255,.15)}button.active{background:#d9b878;border-color:#d9b878;color:#1a222c;font-weight:700}
+#startTour{background:#d9b878;color:#1a222c;font-weight:800;letter-spacing:.05em;margin-left:6px}
+#presets{right:18px;top:50%;transform:translateY(-50%);padding:12px;display:flex;flex-direction:column;gap:6px;width:168px}
+#presets h2{margin:0 0 4px;font-size:10px;letter-spacing:.12em;color:#b9c7d6}#presets button{text-align:left}
+#hint{left:50%;bottom:76px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;font-size:11px;color:#c4d2df;white-space:nowrap}
+#toolbar{left:50%;bottom:18px;transform:translateX(-50%);padding:8px;display:flex;gap:6px;align-items:center;max-width:97vw;overflow-x:auto;white-space:nowrap}
+#toolbar select{font:inherit;font-size:11px;color:#e7eef5;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px}
+#loading{position:fixed;inset:0;z-index:50;background:#1a2a3b;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;transition:opacity .6s}
+#loading.done{opacity:0;pointer-events:none}#loading h1{font-size:16px;letter-spacing:.1em;margin:0}
+#loading .bar{width:min(340px,80vw);height:5px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
+#loading .fill{height:100%;width:0;background:#d9b878;transition:width .3s}#loading p{margin:0;font-size:12px;color:#b9c7d6}
+@media(max-width:760px){#presets{display:none}#title{top:10px;left:10px}#tour{top:10px;right:10px}#hint{display:none}}

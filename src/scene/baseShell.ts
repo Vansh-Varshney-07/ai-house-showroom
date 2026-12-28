@@ -1,0 +1,110 @@
+import * as THREE from 'three';
+import {APARTMENT_OFFSET} from '../engine/coords';
+import {GAMING_OFFSET_FIX} from '../data/gamingSofaFix';
+// id,x0,y0,x1,y1,floor colour (Blender metres, v5 CELLS)
+const CELLS:[string,number,number,number,number,number][]=[
+['Bed3Block',0,6.9,6.7,10.65,0xcbbba4],['BalconyNorthWest',0,10.65,6.7,13.6,0x598c52],
+['PassageWest',0,4.1,3.6,6.9,0xc7c2b8],['DrawingWest',3.6,4.1,6.7,6.9,0xdfd7ca],
+['DeckPool',6.7,10.35,14.4,13.75,0x9e8061],['Drawing',6.7,4.1,14.4,10.35,0xdfd7ca],
+['BalconyEastBed1',19.2,6.95,20,13.6,0x598c52],['BalconyNorthBed1',14.4,10.7,19.2,13.6,0x598c52],
+['Bedroom1',14.4,6.95,19.2,10.7,0xc8b49b],['BathWardrobeEast',14.4,4.1,20,6.95,0xcfc6b8],
+['KitchenBlock',0,0.45,8.2,4.1,0xb89c84],['EntranceFoyer',8.2,0.45,11.3,4.1,0xdfd7ca],
+['Dressing',11.3,2.3,12.85,4.1,0xd9cfc0],['WardrobeSouth',12.85,2.3,14.4,4.1,0xd9cfc0],
+['PassageSouth',11.3,0.45,12.4,2.3,0xc7c2b8],['WashroomSouth',12.4,0,14.4,2.3,0xcfc6b8],
+['Bedroom2',14.4,0.45,19.2,4.1,0xc8b49b],['BalconyEastBed2',19.2,0.45,20,4.1,0x598c52]];
+const mat=(c:number,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const WALL=mat(0xf8f5ef,0.9),CAP=mat(0xd8d2c6,0.7),CREAM=mat(0xe9e0cf,0.96),WALNUT=mat(0x5a4030,0.6),
+MARBLE=mat(0xf2ede4,0.35),DARK=mat(0x24211f,0.5),BRASS=mat(0xc9a15a,0.35),GREEN=mat(0x4d7a45,0.95),
+POOL=mat(0x63c7d9,0.15),WHITE=mat(0xf7f4ee,0.9),TAUPE=mat(0xb7a58e,0.95);
+/** box in Blender coords: centre x,y, base z, size w(x) d(y) h(z) */
+function box(parent:THREE.Object3D,name:string,x:number,y:number,z:number,w:number,d:number,h:number,m:THREE.Material,rotY=0){
+  const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.name=name;
+  o.position.set(x,z+h/2,-y); o.rotation.y=rotY; o.castShadow=o.receiveShadow=true; parent.add(o); return o;
+}
+function cyl(parent:THREE.Object3D,name:string,x:number,y:number,z:number,r:number,h:number,m:THREE.Material,sx=1,sz=1){
+  const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,28),m); o.name=name;
+  o.position.set(x,z+h/2,-y); o.scale.set(sx,1,sz); o.castShadow=o.receiveShadow=true; parent.add(o); return o;
+}
+function bed(p:THREE.Object3D,x:number,y:number,rot=0){
+  const g=new THREE.Group(); g.position.set(x,0,-y); g.rotation.y=rot; p.add(g);
+  const b=(n:string,dx:number,dy:number,z:number,w:number,d:number,h:number,m:THREE.Material)=>box(g,n,dx,dy,z,w,d,h,m);
+  b('bed',0,0,0.05,1.9,2.2,0.42,WHITE); b('throw',0,-0.55,0.48,1.92,0.75,0.07,TAUPE);
+  b('headboard',0,1.18,0,2.0,0.16,1.05,WALNUT); b('pillowL',-0.48,0.82,0.48,0.72,0.45,0.16,WHITE);
+  b('pillowR',0.48,0.82,0.48,0.72,0.45,0.16,WHITE); b('rug',0,0,0.005,2.7,3.1,0.02,mat(0xd9cdb8,1));
+  b('sideL',-1.3,0.95,0,0.45,0.4,0.5,WALNUT); b('sideR',1.3,0.95,0,0.45,0.4,0.5,WALNUT);
+}
+function chairsAround(p:THREE.Object3D,cx:number,cy:number){
+  for(const [dx,dy] of [[-0.95,-0.75],[-0.95,0],[-0.95,0.75],[0.95,-0.75],[0.95,0],[0.95,0.75],[0,-1.55],[0,1.55]] as const){
+    box(p,'MasterChairProxy',cx+dx,cy+dy,0,0.55,0.52,0.46,CREAM);
+    box(p,'MasterChairBack',cx+dx,cy+dy+(dy>1?0.24:dy<-1?-0.24:dx>0?0:0),0.46,0.55,0.14,0.38,CREAM);
+  }
+}
+export function buildBaseShell(){
+  const root=new THREE.Group(); root.name='apartmentRoot'; root.position.copy(APARTMENT_OFFSET);
+  box(root,'WholeBaseSlab',10,6.9,-0.095,20.4,14.6,0.05,mat(0xd9d2c6,0.95));
+  const seen=new Set<string>();
+  const wall=(x0:number,y0:number,x1:number,y1:number)=>{
+    const key=[x0,y0,x1,y1].map(v=>v.toFixed(2)).join(','); const rev=[x1,y1,x0,y0].map(v=>v.toFixed(2)).join(',');
+    if(seen.has(key)||seen.has(rev))return; seen.add(key);
+    const horiz=y0===y1,w=horiz?Math.abs(x1-x0):0.09,d=horiz?0.09:Math.abs(y1-y0);
+    box(root,'Wall',(x0+x1)/2,(y0+y1)/2,0,w,d,1,WALL);
+    box(root,'WallCap',(x0+x1)/2,(y0+y1)/2,1,w+0.02,d+0.02,0.035,CAP);
+  };
+  for(const [id,x0,y0,x1,y1,color] of CELLS){
+    const g=new THREE.Group(); g.name=id; g.userData.cellId=id; root.add(g);
+    box(g,'Floor_'+id,(x0+x1)/2,(y0+y1)/2,-0.04,x1-x0,y1-y0,0.04,mat(color,0.92));
+    if(id==='EntranceFoyer'){wall(x0,y0,9.2,y0);wall(10.45,y0,x1,y0);}else wall(x0,y0,x1,y0);
+    wall(x0,y1,x1,y1); wall(x0,y0,x0,y1); wall(x1,y0,x1,y1);
+  }
+  // --- furniture proxies (Part1 hero read; Part2 GLBs replace per zone) ---
+  // Drawing: TV west, curved sectional centre, dining east (NO pendant)
+  box(root,'TVWall',7.0,7.4,0,0.22,3.4,1.0,DARK); box(root,'MediaConsole',7.35,7.4,0,0.45,2.8,0.42,WALNUT);
+  box(root,'Kaleen',9.3,7.4,0.01,3.5,3.0,0.025,mat(0xd6c6ab,1));
+  box(root,'SectionalBack',9.3,8.55,0.1,3.1,0.75,0.62,CREAM); box(root,'SectionalSeat',9.3,7.95,0.08,3.1,0.75,0.42,CREAM);
+  box(root,'SectionalChaise',10.65,7.15,0.08,0.85,1.9,0.42,CREAM);
+  cyl(root,'CentreTable',9.25,7.05,0.08,0.62,0.34,MARBLE,1.25,0.8);
+  cyl(root,'Armchair1',8.15,6.15,0.05,0.42,0.62,CREAM); cyl(root,'Armchair2',9.55,6.05,0.05,0.42,0.62,CREAM);
+  cyl(root,'DiningTable',12.35,7.55,0.55,0.85,0.09,MARBLE,0.72,1.45);
+  box(root,'DiningBase',12.35,7.55,0,0.55,1.5,0.55,WALNUT); chairsAround(root,12.35,7.55);
+  // Foyer + puja (empty)
+  box(root,'DoubleDoorL',9.52,0.5,0,0.58,0.1,1,WALNUT); box(root,'DoubleDoorR',10.13,0.5,0,0.58,0.1,1,WALNUT);
+  box(root,'FoyerConsole',8.55,2.2,0.35,0.35,1.6,0.12,MARBLE); box(root,'FoyerRug',9.8,2.1,0.01,1.5,2.2,0.025,TAUPE);
+  box(root,'PujaJaali',7.55,2.3,0,0.12,1.6,1,BRASS); box(root,'PujaDrawerEmpty',7.95,2.3,0,0.55,1.3,0.55,WALNUT);
+  // Kitchen: island+stools, counters, pantry
+  box(root,'KitchenIsland',4.1,2.25,0,2.7,1.05,0.92,MARBLE);
+  for(let i=0;i<4;i++)cyl(root,'IslandStool',3.15+i*0.65,1.45,0,0.27,0.65,CREAM);
+  box(root,'KitchenCounters',4.1,3.8,0,5.6,0.65,0.92,WALNUT); box(root,'ApplianceTower',7.55,3.55,0,0.9,0.9,1,DARK);
+  box(root,'PantryShelving',0.55,2.3,0,0.7,3.0,1,WALNUT); box(root,'BreakfastTable',6.9,1.35,0,1.2,0.8,0.72,MARBLE);
+  // Deck/pool
+  box(root,'Pool',11.9,12.35,0.02,3.6,1.9,0.28,POOL); box(root,'PoolCoping',11.9,12.35,0,3.9,2.15,0.06,WHITE);
+  box(root,'PoolWater',11.9,12.35,0.24,3.55,1.85,0.05,POOL);
+  for(let i=0;i<6;i++)box(root,'PergolaSlat',7.6+i*0.32,12.3,1.0,0.14,2.4,0.08,WALNUT);
+  box(root,'DeckSofa',8.35,11.55,0.05,2.2,0.85,0.55,CREAM);
+  cyl(root,'Lounger1',10.1,11.2,0.05,0.4,0.32,WHITE,1,1.9); cyl(root,'Lounger2',11.1,11.2,0.05,0.4,0.32,WHITE,1,1.9);
+  for(const [x,y] of [[7.2,13.3],[9.8,13.35],[13.9,13.3],[14,10.8],[7.1,10.8]] as const)cyl(root,'Planter',x,y,0,0.34,0.75,GREEN);
+  // Bedrooms / baths / closets
+  bed(root,16.9,8.9); bed(root,16.9,2.45); bed(root,3.1,8.85,Math.PI/2);
+  box(root,'Bed1Wardrobe',18.75,8.8,0,0.65,3.2,1,WALNUT); box(root,'Bed2Wardrobe',18.75,2.3,0,0.65,3.0,1,WALNUT);
+  box(root,'BathTub',18.9,5.5,0.05,0.85,1.75,0.55,WHITE); box(root,'Vanity',16.2,6.55,0,1.9,0.55,0.85,MARBLE);
+  box(root,'MakeupVanity',12.05,3.65,0,1.2,0.5,0.8,MARBLE); // Room1 v2, no pot
+  box(root,'WalkInCloset',13.6,3.7,0,1.35,0.55,1,WALNUT); // Room2, no tub
+  box(root,'WashroomVanity',13.4,1.85,0,1.5,0.5,0.85,MARBLE); cyl(root,'WC',14.0,0.55,0,0.3,0.45,WHITE);
+  for(const [x,y] of [[1.1,12.4],[3.2,12.9],[5.6,12.3],[16.8,12.3],[18.5,12.5]] as const)cyl(root,'GardenPlant',x,y,0,0.45,0.8,GREEN);
+  // Gaming mini (Bed3 east): sofa proxy WITH fix — armrests flush to base (no 12cm gap),
+  // cushions widened (no 4cm seam), root shifted dx+0.25/dy+0.02 clearing doorway + south wall.
+  const gx=5.55+GAMING_OFFSET_FIX.dx, gy=9.05+GAMING_OFFSET_FIX.dy;
+  const gaming=new THREE.Group(); gaming.name='ITEM_32_GamingProxy'; gaming.userData={fix:GAMING_OFFSET_FIX,doorwayCleared:true};
+  gaming.scale.setScalar(0.78); gaming.position.set(gx*0.22,0,-gy*0.22); root.add(gaming); // v5 zone scale, sofa clear of east/south walls
+  box(gaming,'GamingRug',gx,gy+0.45,0.01,1.95,1.9,0.025,TAUPE);
+  box(gaming,'GamingSofaBase',gx,gy,0.05,1.62,0.92,0.42,CREAM);
+  box(gaming,'GamingSofaBack',gx,gy-0.42,0.35,1.62,0.2,0.6,CREAM);
+  box(gaming,'GamingCushionL',gx-0.375,gy+0.05,0.47,0.735,0.7,0.17,WHITE); // +0.015 widened
+  box(gaming,'GamingCushionR',gx+0.375,gy+0.05,0.47,0.735,0.7,0.17,WHITE);
+  box(gaming,'GamingArmrestL_flush',gx-0.83,gy,0.05,0.2,0.92,0.72,CREAM); // extends to base, top slopes in GLB
+  box(gaming,'GamingArmrestR_flush',gx+0.83,gy,0.05,0.2,0.92,0.72,CREAM);
+  box(gaming,'GamingTVWall',gx,gy+1.42,0,1.8,0.16,1,DARK);
+  box(gaming,'GamingConsole',gx,gy+1.12,0,1.85,0.42,0.45,WALNUT);
+  cyl(gaming,'GamingSideTable',gx+1.18,gy,0,0.2,0.56,DARK);
+  return root;
+}
+export const CELL_COUNT=CELLS.length;
