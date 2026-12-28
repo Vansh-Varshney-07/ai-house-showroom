@@ -7,43 +7,80 @@ import {getStats,loadZone} from './engine/assetLoader';
 import {tickPoolWater} from './materials/materialLibrary';
 import {textureCacheSize} from './materials/proceduralTextures';
 import type {Mood} from './scene/lightingRig';
+import {CameraRig} from './camera/cameraRig';
+import {TourPlayer} from './camera/tourPlayer';
+import {WalkController} from './camera/walkController';
+import {PRESETS,presetById,presetByLabel,presetForCell} from './camera/cameraPresets';
+import {RoomPicker} from './interaction/roomPicker';
+import {installShortcuts,readHash,writeHash} from './interaction/shortcuts';
 import * as THREE from 'three';
 
 createLoadingScreen();setLoadingProgress(30,'Building cutaway…');
 const app=document.getElementById('app')!;
 const {renderer,scene,camera,controls,lighting,postFX}=createScene(app);
 const apartmentRoot=buildBaseShell();scene.add(apartmentRoot);
-// camera presets (basic Part3 wiring; tour animation = later parts)
-const PRESET_VIEWS:Record<string,{pos:[number,number,number];tgt:[number,number,number]}>={
-  'Top-Down 2D Plan':{pos:[0,34,0.01],tgt:[0,0,0]},
-  'Isometric Cutaway':{pos:[-6.8,17,26],tgt:[0.8,0,-0.6]},
-  'Foyer Entrance':{pos:[-0.2,4,13],tgt:[-0.2,0.4,4]},
-  'Puja Room':{pos:[-2.2,4,11],tgt:[-2.2,0.4,4.4]},
-  'Grand Living & Dining':{pos:[0.5,9,12],tgt:[0.5,0,-0.6]},
-  'Deck & Pool':{pos:[0.5,8,4],tgt:[0.5,0,-5.5]},
-  'Master Suite':{pos:[6.9,8,5],tgt:[6.9,0,-2]},
-  'Junior Suite':{pos:[6.9,8,11],tgt:[6.9,0,4.4]},
-  'Kitchen & Pantry':{pos:[-5.9,8,12],tgt:[-5.9,0,4.6]},
-  'Bed 3 & Gaming':{pos:[-6.5,9,3],tgt:[-6.5,0,-2.2]},
-  'Baths & Closets':{pos:[6,9,10],tgt:[4,0,2]}};
-createHud({onLighting:m=>lighting.setMood(m as Mood),
-  onPreset:name=>{const v=PRESET_VIEWS[name];if(v){camera.position.set(...v.pos);controls.target.set(...v.tgt);controls.update();}}});
-const q=new URLSearchParams(location.search);
-const qMood=q.get('mood')?.toUpperCase() as Mood|undefined;
-if(qMood&&['DAY','GOLDEN','NIGHT'].includes(qMood)){lighting.setMood(qMood);
-  document.querySelectorAll<HTMLElement>('[data-light]').forEach(x=>{const m=x.dataset.light!;
-    x.classList.toggle('active',m===qMood);
-    x.textContent=(m==='DAY'?'☀ DAY':m==='NIGHT'?'☾ NIGHT':'GOLDEN')+(m===qMood?' (ACTIVE)':'');});}
-const qPreset=q.get('preset');if(qPreset&&PRESET_VIEWS[qPreset]){const v=PRESET_VIEWS[qPreset];
-  camera.position.set(...v.pos);controls.target.set(...v.tgt);controls.update();}
+const rig=new CameraRig(camera,controls,postFX);
+const tour=new TourPlayer(rig);
+const walk=new WalkController(rig,renderer.domElement);
+const picker=new RoomPicker(scene,apartmentRoot,()=>rig.getActiveCamera(),renderer.domElement);
+let mood:Mood='GOLDEN';
+const syncHash=()=>writeHash(rig.activePreset,mood);
+const photoreal=()=>{dispatchEvent(new CustomEvent('showroom:photorealToggle'));
+  hud.toast('Photoreal Cycles comparison unlocks in the Blender Export stage');};
+function goPreset(id:string,instant=false){
+  const p=presetById(id);if(!p)return;
+  if(walk.active)exitWalk();
+  rig.goTo(p,instant);hud.setActivePreset(p.label);syncHash();}
+function enterWalk(){tour.pause();picker.enabled=false;walk.enter();
+  hud.setMode('WALK');hud.setActivePreset(null);}
+function exitWalk(){walk.exit();picker.enabled=true;hud.setMode('ORBIT');}
+const hud=createHud({
+  onPreset:label=>{tour.pause();const p=presetByLabel(label);if(p)goPreset(p.id);},
+  onTour:()=>tour.status==='IDLE'?tour.start():tour.stop(),
+  onTourPrev:()=>tour.prev(),onTourNext:()=>tour.next(),
+  onTourPlay:()=>tour.togglePlay(),onTourLoop:()=>tour.toggleLoop(),
+  onLighting:m=>{mood=m as Mood;lighting.setMood(mood);syncHash();},
+  onMode:m=>m==='WALK'?enterWalk():exitWalk(),
+  onPhotoreal:photoreal});
+tour.onState=()=>{hud.setTour(tour.status,tour.index,tour.stopCount,
+  tour.stopLabel,tour.dwellProgress,tour.loop);
+  if(tour.status!=='IDLE'){const p=presetById(
+    ['foyer','puja','living-dining','deck-pool','master-suite','kitchen','isometric'][tour.index]);
+    if(p){hud.setActivePreset(p.label);writeHash(p.id,mood);}}};
+rig.onUserInterrupt=()=>tour.pause();
+picker.onPick=cellId=>{tour.pause();const p=presetForCell(cellId);
+  rig.goTo(p);hud.setActivePreset(p.hud?p.label:null);
+  rig.activePreset=p.id;syncHash();};
+installShortcuts({
+  presetByIndex:i=>{tour.pause();const p=PRESETS[i];if(p)goPreset(p.id);},
+  preset:id=>{tour.pause();goPreset(id);},
+  toggleWalk:()=>walk.active?exitWalk():enterWalk(),
+  toggleTour:()=>tour.togglePlay(),
+  escape:()=>{if(walk.active)exitWalk();else tour.stop();},
+  photoreal});
+// deep-link restore: #view=top-down&mood=night (legacy ?mood/?preset also honoured)
+const link=readHash();
+if(link.mood&&['day','golden','night'].includes(link.mood)){
+  mood=link.mood.toUpperCase() as Mood;lighting.setMood(mood);hud.setMood(mood);}
+const qPreset=new URLSearchParams(location.search).get('preset');
+const startView=link.view??(qPreset?presetByLabel(qPreset)?.id:undefined);
+if(startView==='walk'){enterWalk();}
+else if(startView&&presetById(startView))goPreset(startView,true);
+if(new URLSearchParams(location.search).get('tour')==='1')tour.start();
 setLoadingProgress(90,'Ready');
 const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
-  controls.update();lighting.update(dt);tickPoolWater(dt);postFX.render(dt);});
+  walk.update(dt);rig.update(dt);tour.update(dt);picker.update(dt);
+  lighting.update(dt);tickPoolWater(dt);postFX.render(dt);});
 hideLoadingScreen();
-(window as any).__SHOWROOM_DEBUG__={scene,camera,controls,apartmentRoot,setLoadingProgress,hideLoadingScreen,
+(window as any).__SHOWROOM_DEBUG__={scene,camera,controls,apartmentRoot,
+  setLoadingProgress,hideLoadingScreen,rig,tour,walk,picker,
   loadZone:(id:string)=>loadZone(id,apartmentRoot),getStats:()=>getStats(renderer,scene),
-  setMood:(m:Mood)=>lighting.setMood(m),lighting,postFX,
+  setMood:(m:Mood)=>{mood=m;lighting.setMood(m);hud.setMood(m);},lighting,postFX,
+  goPreset:(id:string)=>goPreset(id),
+  getCameraState:()=>({...rig.state(),tourStatus:tour.status,tourIndex:tour.index,
+    hoveredCell:picker.hoveredCell}),
   getMaterialStats:()=>{const s=getStats(renderer,scene);return{texturesCached:textureCacheSize(),
-    drawCalls:(()=>{let n=0;scene.traverse(o=>{if((o as THREE.Mesh).isMesh)n++;});return n;})(),rendererCalls:s.drawCalls,triangles:s.triangles,currentMood:lighting.mood,
+    drawCalls:(()=>{let n=0;scene.traverse(o=>{if((o as THREE.Mesh).isMesh)n++;});return n;})(),
+    rendererCalls:s.drawCalls,triangles:s.triangles,currentMood:lighting.mood,
     gtaoEnabled:postFX.gtaoEnabled,pointLightCount:lighting.pointLightCount};}};

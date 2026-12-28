@@ -57,12 +57,31 @@ export function buildBaseShell(){
   const root=new THREE.Group(); root.name='apartmentRoot'; root.position.copy(APARTMENT_OFFSET);
   box(root,'WholeBaseSlab',10,6.9,-0.095,20.4,14.6,0.05,mat(0xd9d2c6,0.95));
   const seen=new Set<string>();
+  // doorway gaps (Part 4 walk): [axis,coord,from,to] Blender m, mirrors walkController
+  const OPENINGS:[string,number,number,number][]=[
+   ['y',4.1,8.8,10.9],['x',8.2,2.7,3.8],['y',4.1,1.8,3.0],['y',6.9,1.8,3.0],
+   ['x',6.7,7.4,8.6],['y',10.35,8.4,12.6],['x',14.4,7.7,8.9],['x',14.4,4.9,6.0],
+   ['y',4.1,15.4,16.6],['y',4.1,11.7,12.3],['y',2.3,11.6,12.3],['x',12.85,2.9,3.6],
+   ['x',14.4,2.6,3.5],['y',10.65,2.4,3.6],['y',10.7,15.8,17.2],['x',19.2,8.2,9.2],
+   ['x',19.2,1.8,2.8]];
   const wall=(x0:number,y0:number,x1:number,y1:number)=>{
     const key=[x0,y0,x1,y1].map(v=>v.toFixed(2)).join(','); const rev=[x1,y1,x0,y0].map(v=>v.toFixed(2)).join(',');
     if(seen.has(key)||seen.has(rev))return; seen.add(key);
-    const horiz=y0===y1,w=horiz?Math.abs(x1-x0):0.09,d=horiz?0.09:Math.abs(y1-y0);
-    box(root,'Wall',(x0+x1)/2,(y0+y1)/2,0,w,d,1,WALL);
-    box(root,'WallCap',(x0+x1)/2,(y0+y1)/2,1,w+0.02,d+0.02,0.035,CAP);
+    const horiz=y0===y1;
+    let parts:[number,number][]=[[horiz?Math.min(x0,x1):Math.min(y0,y1),
+                                  horiz?Math.max(x0,x1):Math.max(y0,y1)]];
+    for(const[axis,coord,from,to]of OPENINGS){
+      if(horiz&&axis==='y'&&Math.abs(coord-y0)<0.01||!horiz&&axis==='x'&&Math.abs(coord-x0)<0.01){
+        const next:[number,number][]=[];
+        for(const[a,b]of parts){
+          if(to<=a||from>=b){next.push([a,b]);continue;}
+          if(from>a)next.push([a,from]);if(to<b)next.push([to,b]);}
+        parts=next;}}
+    for(const[a,b]of parts){if(b-a<0.05)continue;
+      const cx=horiz?(a+b)/2:x0, cy=horiz?y0:(a+b)/2;
+      const w=horiz?b-a:0.09, d=horiz?0.09:b-a;
+      box(root,'Wall',cx,cy,0,w,d,1,WALL);
+      box(root,'WallCap',cx,cy,1,w+0.02,d+0.02,0.035,CAP);}
   };
   for(const [id,x0,y0,x1,y1,color] of CELLS){
     const g=new THREE.Group(); g.name=id; g.userData.cellId=id; root.add(g);

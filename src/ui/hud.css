@@ -17,3 +17,12 @@ button:hover{background:rgba(255,255,255,.15)}button.active{background:#d9b878;b
 #loading .bar{width:min(340px,80vw);height:5px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
 #loading .fill{height:100%;width:0;background:#d9b878;transition:width .3s}#loading p{margin:0;font-size:12px;color:#b9c7d6}
 @media(max-width:760px){#presets{display:none}#title{top:10px;left:10px}#tour{top:10px;right:10px}#hint{display:none}}
+#tourBar{height:2px;background:rgba(255,255,255,.14);border-radius:99px;margin-top:8px;overflow:hidden}
+#tourFill{height:100%;width:0;background:#d9b878;transition:width .12s linear}
+#tourLoop.loopOn{border-color:#d9b878;color:#d9b878}
+#roomTip{position:fixed;z-index:30;pointer-events:none;padding:7px 11px;display:flex;flex-direction:column;gap:1px}
+#roomTip b{font-size:11px;letter-spacing:.07em}#roomTip span{font-size:10px;color:#b9c7d6}
+#toast{left:50%;bottom:118px;transform:translateX(-50%);padding:8px 16px;font-size:12px;z-index:40;white-space:nowrap}
+#dpad{left:14px;bottom:86px;padding:8px;display:grid;grid-template-columns:repeat(3,44px);gap:5px;z-index:35}
+#dpad button{height:44px;font-size:15px;touch-action:none}
+#dpad [data-k="w"]{grid-column:2}#dpad [data-k="a"]{grid-column:1}#dpad [data-k="s"]{grid-column:2}#dpad [data-k="d"]{grid-column:3}

@@ -1,10 +1,18 @@
-export interface HudCallbacks{onPreset?:(name:string)=>void;onTour?:()=>void;onLighting?:(m:string)=>void;onCurtains?:()=>void;onStyle?:(s:string)=>void;onMode?:(m:string)=>void;onPhotoreal?:()=>void}
+export interface HudCallbacks{
+  onPreset?:(label:string)=>void;onTour?:()=>void;onTourPrev?:()=>void;
+  onTourNext?:()=>void;onTourPlay?:()=>void;onTourLoop?:()=>void;
+  onLighting?:(m:string)=>void;onCurtains?:()=>void;onStyle?:(s:string)=>void;
+  onMode?:(m:string)=>void;onPhotoreal?:()=>void}
+export interface HudApi{
+  setActivePreset:(label:string|null)=>void;
+  setTour:(status:string,index:number,count:number,label:string,progress:number,loop:boolean)=>void;
+  setMode:(m:string)=>void; setMood:(m:string)=>void; toast:(msg:string)=>void;}
 const PRESETS=['Top-Down 2D Plan','Isometric Cutaway','Foyer Entrance','Puja Room','Grand Living & Dining','Deck & Pool','Master Suite','Junior Suite','Kitchen & Pantry','Bed 3 & Gaming','Baths & Closets'];
-export function createHud(cb:HudCallbacks={}){
+export function createHud(cb:HudCallbacks={}):HudApi{
   const el=(html:string)=>{const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild as HTMLElement;};
   document.body.append(
     el('<div class="card" id="title"><h1>ARCHITECTURAL 3D SHOWROOM</h1><p>3,250 SQ.FT. 3 BHK APARTMENT</p><p class="concept">Concept 2: Modern Italian Opulence</p></div>'),
-    el('<div class="card" id="tour"><div class="status">TOUR MODE: FOYER → PUJA → LIVING</div><button aria-label="Previous">|◀</button> <button aria-label="Pause">||</button> <button aria-label="Play">▶</button> <button aria-label="Reset">↻</button><button id="startTour">START TOUR</button></div>'),
+    el('<div class="card" id="tour"><div class="status" id="tourStatus">TOUR MODE: FOYER → PUJA → LIVING</div><button id="tourPrev" aria-label="Previous">|◀</button> <button id="tourPlay" aria-label="Play/Pause">▶</button> <button id="tourNext" aria-label="Next">▶|</button> <button id="tourLoop" class="loopOn" aria-label="Loop">↻</button><button id="startTour">START TOUR</button><div id="tourBar"><div id="tourFill"></div></div></div>'),
     el(`<div class="card" id="presets"><h2>CAMERA PRESETS</h2>${PRESETS.map(p=>`<button data-preset="${p}" class="${p==='Isometric Cutaway'?'active':''}">${p}</button>`).join('')}</div>`),
     el('<div class="card" id="hint">Drag to Orbit · Scroll to Zoom · Tap any room to explore</div>'),
     el(`<div class="card" id="toolbar">
@@ -12,18 +20,45 @@ export function createHud(cb:HudCallbacks={}){
       <button id="curtains">▭ OPEN / ▭ CLOSE</button>
       <select id="style"><option>CONCEPT 2: MODERN ITALIAN OPULENCE</option><option>MINIMAL LIGHT</option><option>DARK MOODY</option></select>
       <button data-mode="WALK">WALK MODE (WASD)</button><button data-mode="ORBIT" class="active">ORBIT MODE</button>
-      <button id="photoreal">PHOTOREAL (R) — BLENDER CYCLES VIEW</button></div>`));
-  const wire=(sel:string,fn:(b:HTMLElement)=>void)=>document.querySelectorAll<HTMLElement>(sel).forEach(b=>b.onclick=()=>{
-    b.parentElement?.querySelectorAll('button').forEach(x=>{if(x.dataset.preset||x.dataset.light||x.dataset.mode)x.classList.remove('active');});
-    if(b.dataset.preset||b.dataset.light||b.dataset.mode)b.classList.add('active'); fn(b);});
-  wire('[data-preset]',b=>cb.onPreset?.(b.dataset.preset!));
-  wire('[data-light]',b=>{document.querySelectorAll<HTMLElement>('[data-light]').forEach(x=>{
-    const m=x.dataset.light!;x.textContent=(m==='DAY'?'☀ DAY':m==='NIGHT'?'☾ NIGHT':'GOLDEN')+(x===b?' (ACTIVE)':'');});
-  cb.onLighting?.(b.dataset.light!);});
-  wire('[data-mode]',b=>cb.onMode?.(b.dataset.mode!));
-  (document.getElementById('startTour') as HTMLElement).onclick=()=>cb.onTour?.();
-  (document.getElementById('curtains') as HTMLElement).onclick=()=>cb.onCurtains?.();
-  (document.getElementById('photoreal') as HTMLElement).onclick=()=>cb.onPhotoreal?.();
-  (document.getElementById('style') as HTMLSelectElement).onchange=e=>cb.onStyle?.((e.target as HTMLSelectElement).value);
-  addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')cb.onPhotoreal?.();});
+      <button id="photoreal">PHOTOREAL (R) — BLENDER CYCLES VIEW</button></div>`),
+    el('<div class="card" id="toast" style="display:none"></div>'));
+  const $=(id:string)=>document.getElementById(id)!;
+  const api:HudApi={
+    setActivePreset(label){document.querySelectorAll<HTMLElement>('[data-preset]')
+      .forEach(x=>x.classList.toggle('active',x.dataset.preset===label));},
+    setTour(status,index,count,label,progress,loop){
+      $('tourStatus').textContent=status==='IDLE'
+        ?'TOUR MODE: FOYER → PUJA → LIVING'
+        :`STOP ${index+1}/${count} · ${label.toUpperCase()}`;
+      $('startTour').textContent=status==='IDLE'?'START TOUR':'STOP TOUR';
+      $('tourPlay').textContent=status==='PLAYING'?'||':'▶';
+      $('tourLoop').classList.toggle('loopOn',loop);
+      ($('tourFill') as HTMLElement).style.width=(progress*100).toFixed(1)+'%';},
+    setMode(m){document.querySelectorAll<HTMLElement>('[data-mode]')
+      .forEach(x=>x.classList.toggle('active',x.dataset.mode===m));},
+    setMood(m){document.querySelectorAll<HTMLElement>('[data-light]').forEach(x=>{
+      const k=x.dataset.light!;x.classList.toggle('active',k===m);
+      x.textContent=(k==='DAY'?'☀ DAY':k==='NIGHT'?'☾ NIGHT':'GOLDEN')+(k===m?' (ACTIVE)':'');});},
+    toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';
+      setTimeout(()=>t.style.display='none',3200);}};
+  document.querySelectorAll<HTMLElement>('[data-preset]').forEach(b=>
+    b.onclick=()=>cb.onPreset?.(b.dataset.preset!));
+  document.querySelectorAll<HTMLElement>('[data-light]').forEach(b=>
+    b.onclick=()=>{api.setMood(b.dataset.light!);cb.onLighting?.(b.dataset.light!);});
+  document.querySelectorAll<HTMLElement>('[data-mode]').forEach(b=>
+    b.onclick=()=>cb.onMode?.(b.dataset.mode!));
+  $('startTour').onclick=()=>cb.onTour?.();
+  $('tourPrev').onclick=()=>cb.onTourPrev?.();
+  $('tourNext').onclick=()=>cb.onTourNext?.();
+  $('tourPlay').onclick=()=>cb.onTourPlay?.();
+  $('tourLoop').onclick=()=>cb.onTourLoop?.();
+  let doorsOpen=false;
+  $('curtains').onclick=()=>{doorsOpen=!doorsOpen;
+    $('curtains').classList.toggle('active',doorsOpen);
+    dispatchEvent(new CustomEvent('showroom:doorsToggle',{detail:{doorsOpen}}));
+    cb.onCurtains?.();};
+  $('photoreal').onclick=()=>cb.onPhotoreal?.();
+  ($('style') as HTMLSelectElement).onchange=e=>
+    cb.onStyle?.((e.target as HTMLSelectElement).value);
+  return api;
 }

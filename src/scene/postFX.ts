@@ -9,11 +9,12 @@ import {MOODS,type Mood} from './lightingRig';
  * Auto fallback: mobile width / low FPS disables GTAO+bloom. */
 export class PostFX{
   composer:EffectComposer; gtao:GTAOPass; bloom:UnrealBloomPass;
+  private renderPass:RenderPass; private ortho=false;
   gtaoEnabled=true; private fpsAcc=0;private fpsN=0;private lowTime=0;
   constructor(private renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera){
     const w=innerWidth,h=innerHeight;
     this.composer=new EffectComposer(renderer);
-    this.composer.addPass(new RenderPass(scene,camera));
+    this.renderPass=new RenderPass(scene,camera);this.composer.addPass(this.renderPass);
     this.gtao=new GTAOPass(scene,camera,Math.floor(w*.75),Math.floor(h*.75));
     this.gtao.output=GTAOPass.OUTPUT.Default;this.gtao.blendIntensity=MOODS.GOLDEN.gtao*0.75;
     this.gtao.updateGtaoMaterial({radius:.42,distanceExponent:1.4,thickness:1.2,scale:1,samples:12});
@@ -24,6 +25,10 @@ export class PostFX{
     this.composer.addPass(new OutputPass());
     if(w<768)this.setLowTier();
     addEventListener('resize',()=>this.resize());}
+  /** Part 4: swap active camera (persp<->ortho); GTAO bypassed in ortho (depth artifacts). */
+  setActiveCamera(cam:THREE.Camera,ortho=false){
+    this.ortho=ortho;this.renderPass.camera=cam;(this.gtao as any).camera=cam;
+    this.gtao.enabled=this.gtaoEnabled&&!ortho;}
   setLowTier(){this.gtaoEnabled=false;this.gtao.enabled=false;this.bloom.enabled=false;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.resize();}
   setMood(mood:Mood){const s=MOODS[mood];this.gtao.blendIntensity=s.gtao*0.75;
