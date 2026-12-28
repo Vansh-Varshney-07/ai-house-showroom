@@ -4,6 +4,7 @@ import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {MANIFEST_BY_ID} from '../data/manifest';
 import {ZONE_PLACEMENTS,MASTER_CHAIR_INSTANCES} from '../data/placements';
 import {toThreePos} from './coords';
+import {upgradeLoadedMaterials,applyProxyMaterial} from '../materials/upgradeLoadedMaterials';
 
 const draco=new DRACOLoader(); draco.setDecoderPath('/draco/');
 const gltf=new GLTFLoader(); gltf.setDRACOLoader(draco);
@@ -21,9 +22,9 @@ export function loadMaster(id:string):Promise<THREE.Group>{
   const hit=masterCache.get(id); if(hit)return hit;
   const entry=MANIFEST_BY_ID.get(id); const url=entry?.url??`/models/${id}.glb`;
   const p=new Promise<THREE.Group>((resolve,reject)=>{
-    gltf.load(url,g=>{stripArtifacts(g.scene);activeMasters.add(id);resolve(g.scene);},
+    gltf.load(url,g=>{stripArtifacts(g.scene);upgradeLoadedMaterials(g.scene);activeMasters.add(id);resolve(g.scene);},
       undefined,err=>{ // one retry, then reject to caller fallback
-        gltf.load(url,g=>{stripArtifacts(g.scene);activeMasters.add(id);resolve(g.scene);},undefined,()=>reject(err));});
+        gltf.load(url,g=>{stripArtifacts(g.scene);upgradeLoadedMaterials(g.scene);activeMasters.add(id);resolve(g.scene);},undefined,()=>reject(err));});
   });
   masterCache.set(id,p); return p;
 }
@@ -31,7 +32,7 @@ function massingBlock(w:number,d:number,h:number,label:string){
   placeholders++;
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
     new THREE.MeshStandardMaterial({color:0xd8cfc0,roughness:0.95}));
-  m.name='ShellProxy_'+label; m.userData.placeholder=true; m.castShadow=m.receiveShadow=true; return m;
+  m.name='ShellProxy_'+label; m.userData.placeholder=true; applyProxyMaterial(m,label); return m;
 }
 export async function loadZone(zoneId:string,parent:THREE.Object3D,opts:{signal?:AbortSignal;onProgress?:(pct:number,label:string)=>void}={}){
   const z=ZONE_PLACEMENTS.find(v=>v.zoneId===zoneId); if(!z)throw new Error('unknown zone '+zoneId);

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import {APARTMENT_OFFSET} from '../engine/coords';
 import {GAMING_OFFSET_FIX} from '../data/gamingSofaFix';
+import {getMaterial} from '../materials/materialLibrary';
+import {makeFloor} from '../materials/floorMaterials';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // id,x0,y0,x1,y1,floor colour (Blender metres, v5 CELLS)
 const CELLS:[string,number,number,number,number,number][]=[
 ['Bed3Block',0,6.9,6.7,10.65,0xcbbba4],['BalconyNorthWest',0,10.65,6.7,13.6,0x598c52],
@@ -13,9 +16,13 @@ const CELLS:[string,number,number,number,number,number][]=[
 ['PassageSouth',11.3,0.45,12.4,2.3,0xc7c2b8],['WashroomSouth',12.4,0,14.4,2.3,0xcfc6b8],
 ['Bedroom2',14.4,0.45,19.2,4.1,0xc8b49b],['BalconyEastBed2',19.2,0.45,20,4.1,0x598c52]];
 const mat=(c:number,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const WALL=mat(0xf8f5ef,0.9),CAP=mat(0xd8d2c6,0.7),CREAM=mat(0xe9e0cf,0.96),WALNUT=mat(0x5a4030,0.6),
-MARBLE=mat(0xf2ede4,0.35),DARK=mat(0x24211f,0.5),BRASS=mat(0xc9a15a,0.35),GREEN=mat(0x4d7a45,0.95),
-POOL=mat(0x63c7d9,0.15),WHITE=mat(0xf7f4ee,0.9),TAUPE=mat(0xb7a58e,0.95);
+const WALL=getMaterial('wallPlaster'),CAP=getMaterial('wallCap'),CREAM=getMaterial('boucleIvory'),
+WALNUT=getMaterial('walnutDark'),MARBLE=getMaterial('marbleWhite'),DARK=getMaterial('marbleNero'),
+BRASS=getMaterial('brassBrushed'),GREEN=getMaterial('foliage'),POOL=getMaterial('poolWater'),
+WHITE=getMaterial('whiteCeramic'),TAUPE=getMaterial('boucleTaupe'),JAALI=getMaterial('jaaliBacklit'),
+RUGM=getMaterial('wovenRug'),SEAT=getMaterial('boucleSeat'),COGNAC=getMaterial('cognacAccent'),
+GLASS=getMaterial('archGlass'),LED=getMaterial('ledWarm'),POOLTILE=getMaterial('poolTile'),
+PLANTER=getMaterial('planterCharcoal'),SOIL=getMaterial('soil'),TV=getMaterial('tvScreen');
 /** box in Blender coords: centre x,y, base z, size w(x) d(y) h(z) */
 function box(parent:THREE.Object3D,name:string,x:number,y:number,z:number,w:number,d:number,h:number,m:THREE.Material,rotY=0){
   const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.name=name;
@@ -28,9 +35,9 @@ function cyl(parent:THREE.Object3D,name:string,x:number,y:number,z:number,r:numb
 function bed(p:THREE.Object3D,x:number,y:number,rot=0){
   const g=new THREE.Group(); g.position.set(x,0,-y); g.rotation.y=rot; p.add(g);
   const b=(n:string,dx:number,dy:number,z:number,w:number,d:number,h:number,m:THREE.Material)=>box(g,n,dx,dy,z,w,d,h,m);
-  b('bed',0,0,0.05,1.9,2.2,0.42,WHITE); b('throw',0,-0.55,0.48,1.92,0.75,0.07,TAUPE);
+  b('bed',0,0,0.05,1.9,2.2,0.42,WHITE); b('throw',0,-0.55,0.48,1.92,0.75,0.07,getMaterial('cognacAccent'));
   b('headboard',0,1.18,0,2.0,0.16,1.05,WALNUT); b('pillowL',-0.48,0.82,0.48,0.72,0.45,0.16,WHITE);
-  b('pillowR',0.48,0.82,0.48,0.72,0.45,0.16,WHITE); b('rug',0,0,0.005,2.7,3.1,0.02,mat(0xd9cdb8,1));
+  b('pillowR',0.48,0.82,0.48,0.72,0.45,0.16,WHITE); b('rug',0,0,0.005,2.7,3.1,0.02,getMaterial('wovenRug'));
   b('sideL',-1.3,0.95,0,0.45,0.4,0.5,WALNUT); b('sideR',1.3,0.95,0,0.45,0.4,0.5,WALNUT);
 }
 function chairsAround(p:THREE.Object3D,cx:number,cy:number){
@@ -39,6 +46,13 @@ function chairsAround(p:THREE.Object3D,cx:number,cy:number){
     box(p,'MasterChairBack',cx+dx,cy+dy+(dy>1?0.24:dy<-1?-0.24:dx>0?0:0),0.46,0.55,0.14,0.38,CREAM);
   }
 }
+const aoMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.10,depthWrite:false,side:THREE.DoubleSide});
+function aoSkirt(g:THREE.Group,x0:number,y0:number,x1:number,y1:number){
+  // thin gradient-look strips inside floor edges (height .22) - grounds corners w/o GTAO
+  const strip=(cx:number,cy:number,w:number,d:number)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.22,d),aoMat);
+    m.position.set(cx,0.11,-cy);m.name='AOSkirt';m.castShadow=false;m.receiveShadow=false;g.add(m);};
+  strip((x0+x1)/2,y0+0.012,x1-x0,0.024);strip((x0+x1)/2,y1-0.012,x1-x0,0.024);
+  strip(x0+0.012,(y0+y1)/2,0.024,y1-y0);strip(x1-0.012,(y0+y1)/2,0.024,y1-y0);}
 export function buildBaseShell(){
   const root=new THREE.Group(); root.name='apartmentRoot'; root.position.copy(APARTMENT_OFFSET);
   box(root,'WholeBaseSlab',10,6.9,-0.095,20.4,14.6,0.05,mat(0xd9d2c6,0.95));
@@ -52,14 +66,17 @@ export function buildBaseShell(){
   };
   for(const [id,x0,y0,x1,y1,color] of CELLS){
     const g=new THREE.Group(); g.name=id; g.userData.cellId=id; root.add(g);
-    box(g,'Floor_'+id,(x0+x1)/2,(y0+y1)/2,-0.04,x1-x0,y1-y0,0.04,mat(color,0.92));
+    void color; g.add(makeFloor(id,x0,y0,x1,y1)); aoSkirt(g,x0,y0,x1,y1);
+    if(id.startsWith('Balcony')){ // teak border strips around moss pad
+      box(g,'TeakBorder',(x0+x1)/2,y0+0.09,0.002,x1-x0,0.18,0.015,getMaterial('deckTeak'));
+      box(g,'TeakBorder',(x0+x1)/2,y1-0.09,0.002,x1-x0,0.18,0.015,getMaterial('deckTeak'));}
     if(id==='EntranceFoyer'){wall(x0,y0,9.2,y0);wall(10.45,y0,x1,y0);}else wall(x0,y0,x1,y0);
     wall(x0,y1,x1,y1); wall(x0,y0,x0,y1); wall(x1,y0,x1,y1);
   }
   // --- furniture proxies (Part1 hero read; Part2 GLBs replace per zone) ---
   // Drawing: TV west, curved sectional centre, dining east (NO pendant)
-  box(root,'TVWall',7.0,7.4,0,0.22,3.4,1.0,DARK); box(root,'MediaConsole',7.35,7.4,0,0.45,2.8,0.42,WALNUT);
-  box(root,'Kaleen',9.3,7.4,0.01,3.5,3.0,0.025,mat(0xd6c6ab,1));
+  box(root,'TVWall',7.0,7.4,0,0.22,3.4,1.0,TV); box(root,'MediaConsole',7.35,7.4,0,0.45,2.8,0.42,WALNUT);
+  box(root,'Kaleen',9.3,7.4,0.01,3.5,3.0,0.025,RUGM);
   box(root,'SectionalBack',9.3,8.55,0.1,3.1,0.75,0.62,CREAM); box(root,'SectionalSeat',9.3,7.95,0.08,3.1,0.75,0.42,CREAM);
   box(root,'SectionalChaise',10.65,7.15,0.08,0.85,1.9,0.42,CREAM);
   cyl(root,'CentreTable',9.25,7.05,0.08,0.62,0.34,MARBLE,1.25,0.8);
@@ -68,20 +85,20 @@ export function buildBaseShell(){
   box(root,'DiningBase',12.35,7.55,0,0.55,1.5,0.55,WALNUT); chairsAround(root,12.35,7.55);
   // Foyer + puja (empty)
   box(root,'DoubleDoorL',9.52,0.5,0,0.58,0.1,1,WALNUT); box(root,'DoubleDoorR',10.13,0.5,0,0.58,0.1,1,WALNUT);
-  box(root,'FoyerConsole',8.55,2.2,0.35,0.35,1.6,0.12,MARBLE); box(root,'FoyerRug',9.8,2.1,0.01,1.5,2.2,0.025,TAUPE);
-  box(root,'PujaJaali',7.55,2.3,0,0.12,1.6,1,BRASS); box(root,'PujaDrawerEmpty',7.95,2.3,0,0.55,1.3,0.55,WALNUT);
+  box(root,'FoyerConsole',8.55,2.2,0.35,0.35,1.6,0.12,MARBLE); box(root,'FoyerRug',9.8,2.1,0.01,1.5,2.2,0.025,RUGM);
+  box(root,'PujaJaali',7.55,2.3,0,0.12,1.6,1,JAALI); box(root,'PujaDrawerEmpty',7.95,2.3,0,0.55,1.3,0.55,WALNUT);
   // Kitchen: island+stools, counters, pantry
   box(root,'KitchenIsland',4.1,2.25,0,2.7,1.05,0.92,MARBLE);
   for(let i=0;i<4;i++)cyl(root,'IslandStool',3.15+i*0.65,1.45,0,0.27,0.65,CREAM);
   box(root,'KitchenCounters',4.1,3.8,0,5.6,0.65,0.92,WALNUT); box(root,'ApplianceTower',7.55,3.55,0,0.9,0.9,1,DARK);
   box(root,'PantryShelving',0.55,2.3,0,0.7,3.0,1,WALNUT); box(root,'BreakfastTable',6.9,1.35,0,1.2,0.8,0.72,MARBLE);
   // Deck/pool
-  box(root,'Pool',11.9,12.35,0.02,3.6,1.9,0.28,POOL); box(root,'PoolCoping',11.9,12.35,0,3.9,2.15,0.06,WHITE);
+   box(root,'PoolTileBed',11.9,12.35,0.02,3.6,1.9,0.28,POOLTILE); box(root,'PoolCoping',11.9,12.35,0,3.9,2.15,0.06,getMaterial('travertineCoping'));
   box(root,'PoolWater',11.9,12.35,0.24,3.55,1.85,0.05,POOL);
   for(let i=0;i<6;i++)box(root,'PergolaSlat',7.6+i*0.32,12.3,1.0,0.14,2.4,0.08,WALNUT);
   box(root,'DeckSofa',8.35,11.55,0.05,2.2,0.85,0.55,CREAM);
   cyl(root,'Lounger1',10.1,11.2,0.05,0.4,0.32,WHITE,1,1.9); cyl(root,'Lounger2',11.1,11.2,0.05,0.4,0.32,WHITE,1,1.9);
-  for(const [x,y] of [[7.2,13.3],[9.8,13.35],[13.9,13.3],[14,10.8],[7.1,10.8]] as const)cyl(root,'Planter',x,y,0,0.34,0.75,GREEN);
+  for(const [x,y] of [[7.2,13.3],[9.8,13.35],[13.9,13.3],[14,10.8],[7.1,10.8]] as const){cyl(root,'Planter',x,y,0,0.34,0.75,PLANTER);cyl(root,'Foliage',x,y,0.7,0.42,0.55,GREEN);}
   // Bedrooms / baths / closets
   bed(root,16.9,8.9); bed(root,16.9,2.45); bed(root,3.1,8.85,Math.PI/2);
   box(root,'Bed1Wardrobe',18.75,8.8,0,0.65,3.2,1,WALNUT); box(root,'Bed2Wardrobe',18.75,2.3,0,0.65,3.0,1,WALNUT);
@@ -89,22 +106,48 @@ export function buildBaseShell(){
   box(root,'MakeupVanity',12.05,3.65,0,1.2,0.5,0.8,MARBLE); // Room1 v2, no pot
   box(root,'WalkInCloset',13.6,3.7,0,1.35,0.55,1,WALNUT); // Room2, no tub
   box(root,'WashroomVanity',13.4,1.85,0,1.5,0.5,0.85,MARBLE); cyl(root,'WC',14.0,0.55,0,0.3,0.45,WHITE);
-  for(const [x,y] of [[1.1,12.4],[3.2,12.9],[5.6,12.3],[16.8,12.3],[18.5,12.5]] as const)cyl(root,'GardenPlant',x,y,0,0.45,0.8,GREEN);
+  for(const [x,y] of [[1.1,12.4],[3.2,12.9],[5.6,12.3],[16.8,12.3],[18.5,12.5]] as const){cyl(root,'GardenPlanter',x,y,0,0.45,0.5,PLANTER);cyl(root,'GardenFoliage',x,y,0.45,0.52,0.7,GREEN);}
   // Gaming mini (Bed3 east): sofa proxy WITH fix — armrests flush to base (no 12cm gap),
   // cushions widened (no 4cm seam), root shifted dx+0.25/dy+0.02 clearing doorway + south wall.
   const gx=5.55+GAMING_OFFSET_FIX.dx, gy=9.05+GAMING_OFFSET_FIX.dy;
   const gaming=new THREE.Group(); gaming.name='ITEM_32_GamingProxy'; gaming.userData={fix:GAMING_OFFSET_FIX,doorwayCleared:true};
   gaming.scale.setScalar(0.78); gaming.position.set(gx*0.22,0,-gy*0.22); root.add(gaming); // v5 zone scale, sofa clear of east/south walls
-  box(gaming,'GamingRug',gx,gy+0.45,0.01,1.95,1.9,0.025,TAUPE);
+  box(gaming,'GamingRug',gx,gy+0.45,0.01,1.95,1.9,0.025,RUGM);
   box(gaming,'GamingSofaBase',gx,gy,0.05,1.62,0.92,0.42,CREAM);
   box(gaming,'GamingSofaBack',gx,gy-0.42,0.35,1.62,0.2,0.6,CREAM);
-  box(gaming,'GamingCushionL',gx-0.375,gy+0.05,0.47,0.735,0.7,0.17,WHITE); // +0.015 widened
-  box(gaming,'GamingCushionR',gx+0.375,gy+0.05,0.47,0.735,0.7,0.17,WHITE);
+  box(gaming,'GamingCushionL',gx-0.375,gy+0.05,0.47,0.735,0.7,0.17,SEAT); // +0.015 widened
+  box(gaming,'GamingCushionR',gx+0.375,gy+0.05,0.47,0.735,0.7,0.17,SEAT);
   box(gaming,'GamingArmrestL_flush',gx-0.83,gy,0.05,0.2,0.92,0.72,CREAM); // extends to base, top slopes in GLB
   box(gaming,'GamingArmrestR_flush',gx+0.83,gy,0.05,0.2,0.92,0.72,CREAM);
-  box(gaming,'GamingTVWall',gx,gy+1.42,0,1.8,0.16,1,DARK);
+  box(gaming,'GamingTVWall',gx,gy+1.42,0,1.8,0.16,1,TV);
   box(gaming,'GamingConsole',gx,gy+1.12,0,1.85,0.42,0.45,WALNUT);
   cyl(gaming,'GamingSideTable',gx+1.18,gy,0,0.2,0.56,DARK);
+  // brass/glass/LED accents so metals+emissives read in hero view
+  box(root,'BrassTrim',9.25,7.05,0.44,1.5,0.06,0.04,BRASS);
+  box(root,'DeckGlassRail',11.9,13.55,0.05,6.5,0.05,0.75,GLASS);
+  box(root,'LivingLED',7.25,7.4,0.95,0.06,3.2,0.05,LED);
+  box(root,'KitchenLED',4.1,3.45,0.95,5.4,0.05,0.05,LED);
+  box(root,'PoolLightStrip',11.9,11.45,0.1,3.4,0.06,0.08,getMaterial('poolLight'));
+  void COGNAC; void SOIL;
+  mergeStatic(root);
   return root;
 }
 export const CELL_COUNT=CELLS.length;
+
+/** Merge repeated static proxies by name+material to stay under draw-call budget. */
+function mergeStatic(root:THREE.Group){
+  const MERGE=new Set(['Wall','WallCap','AOSkirt','MasterChairProxy','MasterChairBack','PergolaSlat',
+    'Planter','Foliage','GardenPlanter','GardenFoliage','IslandStool','TeakBorder']);
+  root.updateMatrixWorld(true);
+  const invRoot=new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const groups=new Map<string,THREE.Mesh[]>();
+  root.traverse(o=>{if(o instanceof THREE.Mesh&&MERGE.has(o.name)){
+    const k=o.name;groups.set(k,[...(groups.get(k)??[]),o]);}});
+  for(const[name,meshes]of groups){
+    if(meshes.length<2)continue;
+    const geos=meshes.map(m=>{const g=m.geometry.clone();
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(invRoot,m.matrixWorld));return g;});
+    const merged=mergeGeometries(geos,false);if(!merged)continue;
+    const mesh=new THREE.Mesh(merged,meshes[0].material);mesh.name=name+'_Merged';
+    mesh.castShadow=meshes[0].castShadow;mesh.receiveShadow=true;root.add(mesh);
+    meshes.forEach(m=>m.removeFromParent());}}

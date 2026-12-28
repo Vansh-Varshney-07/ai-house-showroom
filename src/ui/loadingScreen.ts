@@ -5,4 +5,4 @@ export function createLoadingScreen(){
   document.body.appendChild(root); fill=root.querySelector('.fill')!; label=root.querySelector('p')!;
 }
 export function setLoadingProgress(pct:number,text='Loading apartment…'){if(fill){fill.style.width=pct+'%';label.textContent=`${text} ${Math.round(pct)}%`;}}
-export function hideLoadingScreen(){setLoadingProgress(100,'Ready');setTimeout(()=>root?.classList.add('done'),250);}
+export function hideLoadingScreen(){setLoadingProgress(100,'Ready');setTimeout(()=>{root?.classList.add('done');setTimeout(()=>root?.remove(),700);},250);}

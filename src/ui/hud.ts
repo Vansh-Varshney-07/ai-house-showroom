@@ -17,7 +17,9 @@ export function createHud(cb:HudCallbacks={}){
     b.parentElement?.querySelectorAll('button').forEach(x=>{if(x.dataset.preset||x.dataset.light||x.dataset.mode)x.classList.remove('active');});
     if(b.dataset.preset||b.dataset.light||b.dataset.mode)b.classList.add('active'); fn(b);});
   wire('[data-preset]',b=>cb.onPreset?.(b.dataset.preset!));
-  wire('[data-light]',b=>cb.onLighting?.(b.dataset.light!));
+  wire('[data-light]',b=>{document.querySelectorAll<HTMLElement>('[data-light]').forEach(x=>{
+    const m=x.dataset.light!;x.textContent=(m==='DAY'?'☀ DAY':m==='NIGHT'?'☾ NIGHT':'GOLDEN')+(x===b?' (ACTIVE)':'');});
+  cb.onLighting?.(b.dataset.light!);});
   wire('[data-mode]',b=>cb.onMode?.(b.dataset.mode!));
   (document.getElementById('startTour') as HTMLElement).onclick=()=>cb.onTour?.();
   (document.getElementById('curtains') as HTMLElement).onclick=()=>cb.onCurtains?.();
