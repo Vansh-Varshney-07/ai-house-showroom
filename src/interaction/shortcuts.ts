@@ -1,7 +1,9 @@
 /** Keyboard shortcuts + URL hash deep-links (#view=..&mood=..). */
 export interface ShortcutHandlers{
   presetByIndex:(i:number)=>void; preset:(id:string)=>void;
-  toggleWalk:()=>void; toggleTour:()=>void; escape:()=>void; photoreal:()=>void;}
+  toggleWalk:()=>void; toggleTour:()=>void; escape:()=>void; photoreal:()=>void;
+  loop?:()=>void; mood?:()=>void; hideHud?:()=>void;
+  tourStep?:(d:number)=>void;}
 export function installShortcuts(h:ShortcutHandlers){
   addEventListener('keydown',e=>{
     const t=e.target as HTMLElement;
@@ -12,6 +14,11 @@ export function installShortcuts(h:ShortcutHandlers){
       case 'i':h.preset('isometric');break;
       case 'v':h.toggleWalk();break;
       case 'r':h.photoreal();break;
+      case 'l':h.loop?.();break;
+      case 'm':h.mood?.();break;
+      case 'h':h.hideHud?.();break;
+      case 'arrowleft':h.tourStep?.(-1);break;
+      case 'arrowright':h.tourStep?.(1);break;
       case ' ':e.preventDefault();h.toggleTour();break;
       case 'escape':h.escape();break;}});}
 export function readHash():{view?:string;mood?:string;concept?:string;doors?:string;walls?:string}{

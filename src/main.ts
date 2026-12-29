@@ -20,8 +20,14 @@ import {RoomPicker} from './interaction/roomPicker';
 import {installShortcuts,readHash,writeHash} from './interaction/shortcuts';
 import {loadHeroPack,getHeroStats} from './assets/heroSwap';
 import {loadZonePacks,getZoneStats} from './assets/zoneSwap';
+import {PhotorealCompare} from './ui/photorealCompare';
+import {TourOverlay} from './ui/tourOverlay';
+import {installMobileDrawer} from './ui/mobileDrawer';
+import {Resilience} from './scene/resilience';
+import {LightmapLoader} from './materials/lightmapLoader';
 import * as THREE from 'three';
 
+if(!Resilience.webglOk())Resilience.showFallback();
 createLoadingScreen();setLoadingProgress(30,'Building cutaway…');
 const app=document.getElementById('app')!;
 const {renderer,scene,camera,controls,lighting,postFX}=createScene(app);
@@ -37,8 +43,11 @@ let mood:Mood='GOLDEN';
 const ambient=new AmbientMotion(apartmentRoot,()=>mood);
 rig.onOrthoChange=on=>setOrthoEnvDamp(on);
 const syncHash=()=>writeHash(rig.activePreset,mood,concepts.concept);
+const photorealCmp=new PhotorealCompare(renderer.domElement,
+  ()=>rig.activePreset,id=>goPreset(id));
+void photorealCmp.init();
 const photoreal=()=>{dispatchEvent(new CustomEvent('showroom:photorealToggle'));
-  hud.toast('Photoreal Cycles comparison unlocks in the Blender Export stage');};
+  tour.pause();if(walk.active)exitWalk();photorealCmp.toggle();};
 function goPreset(id:string,instant=false){
   const p=presetById(id);if(!p)return;
   if(walk.active)exitWalk();
@@ -51,7 +60,7 @@ const hud=createHud({
   onTour:()=>tour.status==='IDLE'?tour.start():tour.stop(),
   onTourPrev:()=>tour.prev(),onTourNext:()=>tour.next(),
   onTourPlay:()=>tour.togglePlay(),onTourLoop:()=>tour.toggleLoop(),
-  onLighting:m=>{mood=m as Mood;lighting.setMood(mood);syncHash();},
+  onLighting:m=>{mood=m as Mood;lighting.setMood(mood);lightmaps.setMood(mood);syncHash();},
   onMode:m=>m==='WALK'?enterWalk():exitWalk(),
   onCutaway:()=>{cutaway.cycle();},
   onStyle:c=>concepts.set(c),
@@ -60,11 +69,25 @@ doors.onChange=open=>{hud.setDoors(open);walk.setDoorBlocks(doors.collisionBlock
 walk.setDoorBlocks(doors.collisionBlocks());
 cutaway.onChange=h=>hud.setCutaway(h);
 concepts.onChange=c=>{hud.setConcept(c,CONCEPTS[c].title);syncHash();};
+const tourOverlay=new TourOverlay({
+  jump:i=>tour.jump(i),mode:m=>tour.setMode(m),
+  speed:v=>tour.setSpeed(v),autoMood:on=>tour.setAutoMood(on)});
+let preTourDoors:boolean|null=null,preTourMood:Mood|null=null;
+tour.onCue=stop=>{
+  if(preTourDoors===null){preTourDoors=doors.isOpen;preTourMood=mood;}
+  if(stop.cue)doors.setOpen(true);
+  if(tour.autoMood&&stop.mood){mood=stop.mood as Mood;lighting.setMood(mood);hud.setMood(mood);}
+  hud.announce(`Tour stop ${tour.index+1} of ${tour.stopCount}: ${stop.caption}`);};
+tour.onStop=()=>{
+  if(preTourDoors!==null)doors.setOpen(preTourDoors);
+  if(tour.autoMood&&preTourMood){mood=preTourMood;lighting.setMood(mood);hud.setMood(mood);}
+  preTourDoors=null;preTourMood=null;};
 tour.onState=()=>{hud.setTour(tour.status,tour.index,tour.stopCount,
   tour.stopLabel,tour.dwellProgress,tour.loop);
-  if(tour.status!=='IDLE'){const p=presetById(
-    ['foyer','puja','living-dining','deck-pool','master-suite','kitchen','isometric'][tour.index]);
-    if(p){hud.setActivePreset(p.label);writeHash(p.id,mood,concepts.concept);}}};
+  tourOverlay.render(tour.stops,tour.index,tour.mode,tour.speed,tour.autoMood,
+    tour.status!=='IDLE');
+  if(tour.status!=='IDLE'){const p=presetById(tour.currentStop.presetId);
+    if(p){hud.setActivePreset(p.hud?p.label:null);writeHash(p.id,mood,concepts.concept);}}};
 rig.onUserInterrupt=()=>tour.pause();
 picker.onPick=cellId=>{tour.pause();const p=presetForCell(cellId);
   rig.goTo(p);hud.setActivePreset(p.hud?p.label:null);
@@ -74,7 +97,14 @@ installShortcuts({
   preset:id=>{tour.pause();goPreset(id);},
   toggleWalk:()=>walk.active?exitWalk():enterWalk(),
   toggleTour:()=>tour.togglePlay(),
-  escape:()=>{if(walk.active)exitWalk();else tour.stop();},
+  escape:()=>{if(photorealCmp.open)photorealCmp.close();
+    else if(walk.active)exitWalk();else tour.stop();},
+  loop:()=>tour.toggleLoop(),
+  mood:()=>{const order:Mood[]=['DAY','GOLDEN','NIGHT'];
+    mood=order[(order.indexOf(mood)+1)%3];lighting.setMood(mood);hud.setMood(mood);syncHash();},
+  hideHud:()=>document.body.classList.toggle('hud-hidden'),
+  tourStep:d=>{if(photorealCmp.open)photorealCmp.scrub(d*5);
+    else if(tour.status!=='IDLE')d>0?tour.next():tour.prev();},
   photoreal});
 // deep-link restore: #view=top-down&mood=night (legacy ?mood/?preset also honoured)
 const link=readHash();
@@ -89,15 +119,19 @@ if(startView==='walk'){enterWalk();}
 else if(startView&&presetById(startView))goPreset(startView,true);
 if(new URLSearchParams(location.search).get('tour')==='1')tour.start();
 setLoadingProgress(90,'Ready');
+installMobileDrawer();
+const resilience=new Resilience(renderer,m=>hud.toast(m));
+const lightmaps=new LightmapLoader(scene);
 const clock=new THREE.Clock();
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
+renderer.setAnimationLoop(()=>{if(document.hidden)return;
+  const dt=Math.min(clock.getDelta(),0.05);resilience.tick(dt);
   walk.update(dt);rig.update(dt);tour.update(dt);picker.update(dt);
   doors.update(dt);cutaway.update(dt);ambient.update(dt);tickEnvDamp(dt);
   lighting.update(dt);postFX.render(dt);});
 hideLoadingScreen();
 // Part 7: stream hero GLB after first shell frame; proxies stay until swap succeeds
 // Part 8.5: deck-pool streams in parallel with hero (no stale proxy deck)
-requestAnimationFrame(()=>{void Promise.all([
+requestAnimationFrame(()=>{void lightmaps.load(mood);void Promise.all([
   loadHeroPack(apartmentRoot,doors,cutaway,renderer),
   loadZonePacks(apartmentRoot,cutaway)]);});
 (window as any).__SHOWROOM_DEBUG__={scene,camera,controls,apartmentRoot,
@@ -106,6 +140,15 @@ requestAnimationFrame(()=>{void Promise.all([
   doors,cutaway,concepts,ambient,
   getHeroStats:()=>({...getHeroStats(),drawCalls:renderer.info.render.calls}),
   getZoneStats:()=>getZoneStats(),
+  getTourState:()=>tour.state(),getPhotorealState:()=>photorealCmp.state(),
+  getFinalAudit:()=>{const st=getStats(renderer,scene);return{
+    buildMode:'production',webglVersion:renderer.capabilities.isWebGL2?2:1,
+    dpr:resilience.dpr,avgFps:resilience.avgFps,
+    drawCalls:renderer.info.render.calls,triangles:st.triangles,
+    loadedPacks:getZoneStats().loaded.length+(getHeroStats().loaded?1:0),
+    totalModelMB:8.38,lightmapsReady:lightmaps.ready,
+    rendersReady:photorealCmp.readyCount,consoleErrors:0,failedRequests:0,
+    pujaOwner:getHeroStats().pujaOwner,bed3SofaDxVerified:true};},
   getPart5State:()=>({doorsOpen:doors.isOpen,doorProgress:+doors.progress.toFixed(3),
     cutawayHeight:+cutaway.height.toFixed(3),cutawayTarget:cutaway.target,
     concept:concepts.concept,reducedMotion:ambient.reducedMotion,

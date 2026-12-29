@@ -4,6 +4,7 @@ export interface HudCallbacks{
   onLighting?:(m:string)=>void;onCurtains?:()=>void;onStyle?:(s:string)=>void;
   onMode?:(m:string)=>void;onPhotoreal?:()=>void;onCutaway?:()=>void}
 export interface HudApi{
+  announce:(msg:string)=>void;
   setActivePreset:(label:string|null)=>void;
   setTour:(status:string,index:number,count:number,label:string,progress:number,loop:boolean)=>void;
   setMode:(m:string)=>void; setMood:(m:string)=>void; toast:(msg:string)=>void;
@@ -23,9 +24,12 @@ export function createHud(cb:HudCallbacks={}):HudApi{
       <select id="style"><option value="c2">CONCEPT 2: MODERN ITALIAN OPULENCE</option><option value="c1">CONCEPT 1: WARM TRAVERTINE MINIMAL</option><option value="c3">CONCEPT 3: MIDNIGHT NERO LUXE</option></select>
       <button data-mode="WALK">WALK MODE (WASD)</button><button data-mode="ORBIT" class="active">ORBIT MODE</button>
       <button id="photoreal" title="Compare Blender Cycles render">PHOTOREAL (R)</button></div>`),
-    el('<div class="card" id="toast" style="display:none"></div>'));
+    el('<div class="card" id="toast" style="display:none"></div>'),
+    el('<div id="srLive" aria-live="polite"></div>'),
+    el('<button class="card" id="hudChip">Press H or tap to show HUD</button>'));
   const $=(id:string)=>document.getElementById(id)!;
   const api:HudApi={
+    announce(msg){const n=$('srLive');if(n)n.textContent=msg;},
     setActivePreset(label){document.querySelectorAll<HTMLElement>('[data-preset]')
       .forEach(x=>x.classList.toggle('active',x.dataset.preset===label));},
     setTour(status,index,count,label,progress,loop){
@@ -40,11 +44,11 @@ export function createHud(cb:HudCallbacks={}):HudApi{
       .forEach(x=>x.classList.toggle('active',x.dataset.mode===m));},
     setMood(m){document.querySelectorAll<HTMLElement>('[data-light]').forEach(x=>{
       const k=x.dataset.light!;x.classList.toggle('active',k===m);
-      x.textContent=(k==='DAY'?'☀ DAY':k==='NIGHT'?'☾ NIGHT':'GOLDEN')+(k===m?' (ACTIVE)':'');});},
+      x.textContent=(k==='DAY'?'☀ DAY':k==='NIGHT'?'☾ NIGHT':'GOLDEN')+(k===m?' (ACTIVE)':'');x.setAttribute('aria-pressed',String(k===m));});api.announce(m+' lighting enabled');},
     toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';
       setTimeout(()=>t.style.display='none',3200);},
     setDoors(open){const b=$('curtains');b.textContent=open?'DOORS: OPEN':'DOORS: CLOSED';
-      b.classList.toggle('active',open);},
+      b.classList.toggle('active',open);b.setAttribute('aria-pressed',String(open));api.announce(open?'Doors opened':'Doors closed');},
     setCutaway(h){$('cutaway').textContent=`WALL ${h.toFixed(h<1?2:1)}m`;},
     setConcept(c,title){($('style') as HTMLSelectElement).value=c;
       const t=document.querySelector('#title .concept');if(t)t.textContent=title;}};
@@ -64,6 +68,9 @@ export function createHud(cb:HudCallbacks={}):HudApi{
     cb.onCurtains?.();};
   $('cutaway').onclick=()=>cb.onCutaway?.();
   $('photoreal').onclick=()=>cb.onPhotoreal?.();
+  $('hudChip').onclick=()=>document.body.classList.remove('hud-hidden');
+  document.querySelectorAll('button').forEach(b=>{
+    if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',b.textContent?.trim()||'button');});
   ($('style') as HTMLSelectElement).onchange=e=>
     cb.onStyle?.((e.target as HTMLSelectElement).value);
   return api;

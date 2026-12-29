@@ -1,0 +1,12 @@
+{"renders":[
+{"presetId":"isometric","label":"Isometric Cutaway","url":null,"status":"pending","mood":"golden"},
+{"presetId":"top-down","label":"Top-Down 2D Plan","url":"/renders/top-down.jpg","status":"ready","mood":"golden","resolution":"1280x960"},
+{"presetId":"foyer","label":"Foyer Entrance","url":"/renders/foyer.jpg","status":"ready","mood":"golden","resolution":"1280x720"},
+{"presetId":"puja","label":"Puja Room","url":null,"status":"pending","mood":"golden"},
+{"presetId":"living-dining","label":"Grand Living & Dining","url":"/renders/living-dining.jpg","status":"ready","mood":"golden","resolution":"1280x720"},
+{"presetId":"deck-pool","label":"Deck & Pool","url":"/renders/deck-pool.jpg","status":"ready","mood":"golden","resolution":"1280x720"},
+{"presetId":"master-suite","label":"Master Suite","url":"/renders/master-suite.jpg","status":"ready","mood":"golden","resolution":"1280x720"},
+{"presetId":"junior-suite","label":"Junior Suite","url":"/renders/junior-suite.jpg","status":"ready","mood":"golden","resolution":"1280x720"},
+{"presetId":"kitchen","label":"Kitchen & Pantry","url":"/renders/kitchen.jpg","status":"ready","mood":"golden","resolution":"1280x720"},
+{"presetId":"bed3-gaming","label":"Bed 3 & Gaming","url":null,"status":"pending","mood":"golden"},
+{"presetId":"baths-closets","label":"Baths & Closets","url":null,"status":"pending","mood":"golden"}]}

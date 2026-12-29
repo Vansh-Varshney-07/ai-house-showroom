@@ -21,6 +21,9 @@ export const PRESETS:Preset[]=[
  P('kitchen','Kitchen & Pantry',[3.8,2.25,0.65],[4.8,5.4,5.6],38),
  // secondary (tap-to-focus / extra panel rows kept from Part 1)
  P('bed3-gaming','Bed 3 & Gaming',[3.6,8.9,0.5],[3.4,6.4,6.6],40,false),
+ P('dining-detail','Dining Detail',[12.6,7.6,0.6],[3.6,4.6,5.6],38,false),
+ P('master-bath','Master Bath',[17.2,5.5,0.5],[-3.8,5.4,5.2],40,false),
+ P('pantry-utility','Pantry & Utility',[1.9,2.3,0.6],[4.6,5.2,5.0],40,false),
  P('baths-closets','Baths & Closets',[15.2,3.4,0.5],[-3.6,6.2,6.4],40,false),
 ];
 export const presetById=(id:string)=>PRESETS.find(p=>p.id===id);

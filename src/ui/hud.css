@@ -26,3 +26,20 @@ button:hover{background:rgba(255,255,255,.15)}button.active{background:#d9b878;b
 #dpad{left:14px;bottom:86px;padding:8px;display:grid;grid-template-columns:repeat(3,44px);gap:5px;z-index:35}
 #dpad button{height:44px;font-size:15px;touch-action:none}
 #dpad [data-k="w"]{grid-column:2}#dpad [data-k="a"]{grid-column:1}#dpad [data-k="s"]{grid-column:2}#dpad [data-k="d"]{grid-column:3}
+button:focus-visible,select:focus-visible{outline:2px solid #d9b878;outline-offset:2px}
+.pr-tag{padding:6px 12px;font-size:10px;letter-spacing:.1em}
+#srLive{position:fixed;left:-9999px;width:1px;height:1px;overflow:hidden}
+body.hud-hidden .card,body.hud-hidden #presetsToggle{opacity:0;pointer-events:none;transition:opacity .3s}
+#hudChip{position:fixed;right:14px;bottom:14px;z-index:26;display:none;padding:6px 12px;font-size:11px;cursor:pointer}
+body.hud-hidden #hudChip{display:block;opacity:.75}
+@media(max-width:1023px){
+ #presets{display:none;right:12px;left:12px;top:auto;bottom:190px;transform:none;width:auto;
+  max-height:46vh;overflow:auto}
+ body.presets-open #presets{display:flex}
+ #presets button{min-height:44px}
+ #toolbar{bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px)}
+ #toolbar button,#toolbar select{min-height:44px}
+ #title{top:calc(10px + env(safe-area-inset-top));left:10px;padding:8px 12px}
+ #title h1{font-size:12px}#tour{top:calc(10px + env(safe-area-inset-top));right:10px}
+ #hint{display:none}
+}

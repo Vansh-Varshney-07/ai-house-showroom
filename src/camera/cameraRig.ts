@@ -71,11 +71,20 @@ export class CameraRig{
   private fly(preset:Preset,dur?:number,then?:()=>void):number{
     const p0=this.persp.position.clone(),t0=this.controls.target.clone();
     const dist=p0.distanceTo(preset.pos);
-    const d=dur??(dist<8?0.85:1.15);
+    const d=dur??Math.max(0.85,Math.min(2.8,dist*0.16));
     this.flight={t:0,dur:d,p0,p1:preset.pos.clone(),t0,t1:preset.target.clone(),
-      lift:dist>=8?Math.min(4,2.2+dist*0.08):0,then,preset};
+      lift:dist>5.5?Math.max(0,Math.min(4.6,4.6-Math.max(p0.y,preset.pos.y))+1.2):0,then,preset};
     return d;}
   cancelFlight(){this.flight=null;}
+  /** Ken Burns micro-drift during tour dwell (ortho: gentle zoom). */
+  drift(dt:number,t:number){
+    if(this.mode==='ORTHO'){this.ortho.zoom=1+Math.min(0.03,t*0.01);
+      this.ortho.updateProjectionMatrix();return;}
+    const a=dt*0.045,off=this.persp.position.clone().sub(this.controls.target);
+    const r=Math.hypot(off.x,off.z);if(r<0.5)return;
+    const th=Math.atan2(off.z,off.x)+a;
+    this.persp.position.x=this.controls.target.x+Math.cos(th)*r;
+    this.persp.position.z=this.controls.target.z+Math.sin(th)*r;}
   setWalkActive(on:boolean){
     this.walkActive=on;this.flight=null;
     if(on){if(this.mode==='ORTHO')this.setOrtho(false);this.mode='WALK';
