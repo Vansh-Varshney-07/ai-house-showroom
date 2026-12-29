@@ -19,7 +19,10 @@ const FILES = [
 // Text assets too large / unnecessary for inline deployment source.
 const RAW_ROOT = 'https://raw.githubusercontent.com/Vansh-Varshney-07/ai-house-showroom/main/';
 for (const rel of ['public/draco/draco_decoder.js', 'public/draco/draco_wasm_wrapper.js',
-                   'public/models/manifest.json', 'public/models/export_report.json']) {
+                   'public/models/manifest.json', 'public/models/export_report.json',
+                   // large src files excluded from inline deploy payload (argv limit)
+                   'src/scene/baseShell.ts', 'src/materials/proceduralTextures.ts',
+                   'src/materials/materialLibrary.ts']) {
   if (!existsSync(rel)) {
     const res = await fetch(RAW_ROOT + rel);
     if (!res.ok) throw new Error(`fetch ${rel}: ${res.status}`);

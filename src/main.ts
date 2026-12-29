@@ -18,6 +18,7 @@ import {PRESETS,presetById,presetByLabel,presetForCell} from './camera/cameraPre
 import {RoomPicker} from './interaction/roomPicker';
 import {installShortcuts,readHash,writeHash} from './interaction/shortcuts';
 import {loadHeroPack,getHeroStats} from './assets/heroSwap';
+import {loadZonePacks,getZoneStats} from './assets/zoneSwap';
 import * as THREE from 'three';
 
 createLoadingScreen();setLoadingProgress(30,'Building cutaway…');
@@ -94,18 +95,20 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
   lighting.update(dt);postFX.render(dt);});
 hideLoadingScreen();
 // Part 7: stream hero GLB after first shell frame; proxies stay until swap succeeds
-requestAnimationFrame(()=>{void loadHeroPack(apartmentRoot,doors,cutaway,renderer);});
+requestAnimationFrame(()=>{void loadHeroPack(apartmentRoot,doors,cutaway,renderer)
+  .then(()=>loadZonePacks(apartmentRoot,cutaway));});
 (window as any).__SHOWROOM_DEBUG__={scene,camera,controls,apartmentRoot,
   setLoadingProgress,hideLoadingScreen,rig,tour,walk,picker,
   loadZone:(id:string)=>loadZone(id,apartmentRoot),getStats:()=>getStats(renderer,scene),
   doors,cutaway,concepts,ambient,
   getHeroStats:()=>({...getHeroStats(),drawCalls:renderer.info.render.calls}),
+  getZoneStats:()=>getZoneStats(),
   getPart5State:()=>({doorsOpen:doors.isOpen,doorProgress:+doors.progress.toFixed(3),
     cutawayHeight:+cutaway.height.toFixed(3),cutawayTarget:cutaway.target,
     concept:concepts.concept,reducedMotion:ambient.reducedMotion,
     exposure:renderer.toneMappingExposure}),
   setMood:(m:Mood)=>{mood=m;lighting.setMood(m);hud.setMood(m);},lighting,postFX,
-  goPreset:(id:string)=>goPreset(id),
+  goPreset:(id:string,instant=false)=>goPreset(id,instant),
   getCameraState:()=>({...rig.state(),tourStatus:tour.status,tourIndex:tour.index,
     hoveredCell:picker.hoveredCell}),
   getMaterialStats:()=>{const s=getStats(renderer,scene);return{texturesCached:textureCacheSize(),

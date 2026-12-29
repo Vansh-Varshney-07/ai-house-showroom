@@ -37,6 +37,24 @@ const RULES:[RegExp,MaterialKey][]=[
   [/wall_?cap/i,'wallCap'],[/wall|plaster|paint/i,'wallPlaster'],
   [/ceramic|porcelain|sanitary/i,'whiteCeramic'],
   [/book_?pages/i,'whiteCeramic'],[/book/i,'boucleTaupe'],
+  // Part 8 remaining packs
+  [/nero_?marble/i,'marbleNero'],[/dark_?walnut_?flute/i,'walnutFlute'],
+  [/taupe_?pillow|headboard|bed_?frame_?taupe/i,'boucleTaupe'],
+  [/mattress|sheet|duvet|lamp_?shade|towel|storage_?box_?cream|notebook/i,'whiteCeramic'],
+  [/throw_?cognac/i,'cognacAccent'],[/throw|under_?mat_?beige|rug_?beige|rug_?taupe/i,'wovenRug'],
+  [/under_?mat_?border/i,'rugBorder'],
+  [/cloth|garment|storage_?box|shoe/i,'boucleTaupe'],
+  [/floor_?wood|floor_?groove|pergola_?walnut|walnut_?light|walnut_?kitchen|walnut_?front/i,'walnutDark'],
+  [/wall_?warm_?white|taupe_?panel|taupe_?front|taupe_?cabinet|interior_?back/i,'wallPlaster'],
+  [/monitor|keyboard|matte_?black|black_?metal|dark_?metal|hob_?glass/i,'tvScreen'],
+  [/desk_?marble|calacatta_?counter|marble_?backsplash|calacatta/i,'marbleLight'],
+  [/bronze_?glass|amber_?glass|clear_?glass/i,'bronzeGlassHero'],
+  [/pool_?tile|pool_?outer_?stone|overflow/i,'poolTile'],
+  [/water_?body|pool_?water/i,'poolWater'],
+  [/brushed_?steel|dark_?steel|^steel|steel/i,'bronzeDark'],
+  [/sheer_?curtain|sage_?pillow|citrus|fruit|stem|leaf/i,'foliage'],
+  [/outdoor_?rug/i,'wovenRug'],[/cream_?outdoor_?boucle|cream_?boucle/i,'boucleIvory'],
+  [/bulb/i,'ledWarm'],[/ceramic/i,'whiteCeramic'],
   [/moss|lawn|garden/i,'mossLawn']];
 export function matchMaterialKey(name:string):MaterialKey|null{
   for(const[re,key]of RULES)if(re.test(name))return key;return null;}
@@ -60,7 +78,8 @@ export function upgradeLoadedMaterials(root:THREE.Object3D){
     if(!(o instanceof THREE.Mesh))return;
     const mats=Array.isArray(o.material)?o.material:[o.material];
     const upgraded=mats.map(m=>{
-      const key=matchMaterialKey(m.name||o.name);if(!key)return m;
+      const key=matchMaterialKey(m.name||o.name);
+      if(!key){const sm=m as THREE.MeshStandardMaterial;if(sm.envMapIntensity!==undefined)sm.envMapIntensity=.35;return m;}
       const lib=getMaterial(key);
       if((m as THREE.MeshStandardMaterial).map)return tuneExisting(m as THREE.MeshStandardMaterial,lib);
       return lib;});
