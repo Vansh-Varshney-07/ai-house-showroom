@@ -4,7 +4,8 @@ import * as PT from './proceduralTextures';
 export type MaterialKey='boucleIvory'|'boucleSeat'|'boucleTaupe'|'cognacAccent'|'wovenRug'|'walnutDark'|'walnutFlute'|
  'deckTeak'|'marbleLight'|'marbleWhite'|'marbleNero'|'brassBrushed'|'brassAntique'|'bronzeDark'|'bronzeGlassHero'|
  'archGlass'|'windowGlass'|'travertineFloor'|'travertineCoping'|'poolTile'|'poolWater'|'foliage'|'foliageBright'|
- 'planterCharcoal'|'soil'|'wallPlaster'|'wallCap'|'jaaliBacklit'|'tvScreen'|'ledWarm'|'poolLight'|'mossLawn'|'whiteCeramic';
+ 'planterCharcoal'|'soil'|'wallPlaster'|'wallCap'|'jaaliBacklit'|'tvScreen'|'ledWarm'|'poolLight'|'mossLawn'|'whiteCeramic'|
+ 'mirrorGlass'|'rugBorder'|'shadowReveal';
 type Mat=THREE.MeshStandardMaterial|THREE.MeshPhysicalMaterial;
 const registry=new Map<MaterialKey,Mat>(); const baseEnv=new Map<THREE.Material,number>();
 let moodEnvScale=1,orthoEnvTarget=1,orthoEnvFactor=1;
@@ -88,6 +89,10 @@ function buildAll(){
   const moss=PT.mossLawn();
   reg('mossLawn',std({color:0xffffff,map:moss.map,roughnessMap:moss.roughnessMap,normalMap:moss.normalMap,roughness:.95,envMapIntensity:.3}));
   reg('whiteCeramic',phys({color:0xd8d0bf,roughness:.24,clearcoat:.35,clearcoatRoughness:.18,envMapIntensity:.4}));
+  // Part 7 hero GLB additions
+  reg('mirrorGlass',phys({color:0xd8dfe3,metalness:.96,roughness:.05,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.35}));
+  reg('rugBorder',std({color:0x786653,map:rug.map,normalMap:rug.normalMap,roughness:.98,envMapIntensity:.18}));
+  reg('shadowReveal',std({color:0x1c1612,roughness:.9,envMapIntensity:.1}));
   void rendererRef;
 }
 /** mood emissive scaling (lightingRig) */

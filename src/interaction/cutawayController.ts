@@ -9,6 +9,11 @@ export class CutawayController{
   onChange:((h:number)=>void)|null=null;
   private walls:THREE.Object3D|null; private caps:THREE.Object3D|null;
   private extras:THREE.Object3D[];
+  private heroTall:THREE.Object3D[]=[];
+  /** Part 7: tall hero feature panels (TV wall/jaali/door frame/mirror).
+   *  Full height in Cutaway 1.0m + Full 2.6m (focal walls, unobstructed from SE);
+   *  hidden in Plan 0.12m so floor footprint reads like CAD. Furniture never scaled. */
+  registerHeroTall(obj:THREE.Object3D){this.heroTall.push(obj);this.apply(this.height);}
   constructor(root:THREE.Object3D){
     this.walls=root.getObjectByName('Wall_Merged')??root.getObjectByName('Wall')??null;
     this.caps=root.getObjectByName('WallCap_Merged')??root.getObjectByName('WallCap')??null;
@@ -29,5 +34,6 @@ export class CutawayController{
     if(this.walls)this.walls.scale.y=h;                 // geometry y 0..1, base grounded
     if(this.caps){this.caps.scale.y=1;this.caps.position.y=h-1;} // cap geometry at y~1
     for(const o of this.extras)o.scale.y=h;             // door leaves, sliders, glass rail
+    for(const o of this.heroTall)o.visible=h>0.2;       // Part 7 plan-mode hide
   }
 }

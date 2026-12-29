@@ -59,7 +59,7 @@ export interface Part5Refs{
   cutaway:THREE.Object3D[];foliage:THREE.Mesh[];gamingLedMat:THREE.MeshStandardMaterial}
 /** Walk collision segment (world XZ) blocking foyer double door when closed. */
 export function getDoorCollisionBlocks(isOpen:boolean){
-  return isOpen?[]:[{ax:-0.8,az:6.45,bx:0.45,bz:6.45}];}
+  return isOpen?[]:[{ax:-1.07,az:6.45,bx:0.72,bz:6.45}];} // Part7 real door bx8.93..10.72
 const FOUNDATION=mat(0x2f2a25,0.92);
 export function buildBaseShell(){
   const root=new THREE.Group(); root.name='apartmentRoot'; root.position.copy(APARTMENT_OFFSET);
@@ -104,43 +104,47 @@ export function buildBaseShell(){
     if(id.startsWith('Balcony')){ // teak border strips around moss pad
       box(g,'TeakBorder',(x0+x1)/2,y0+0.09,0.002,x1-x0,0.18,0.015,getMaterial('deckTeak'));
       box(g,'TeakBorder',(x0+x1)/2,y1-0.09,0.002,x1-x0,0.18,0.015,getMaterial('deckTeak'));}
-    if(id==='EntranceFoyer'){wall(x0,y0,9.2,y0);wall(10.45,y0,x1,y0);}else wall(x0,y0,x1,y0);
+    // Part7: foyer south gap widened 1.25m -> 1.79m to fit real GLB double door
+    if(id==='EntranceFoyer'){wall(x0,y0,8.93,y0);wall(10.72,y0,x1,y0);}else wall(x0,y0,x1,y0);
     wall(x0,y1,x1,y1); wall(x0,y0,x0,y1); wall(x1,y0,x1,y1);
   }
-  // --- furniture proxies (Part1 hero read; Part2 GLBs replace per zone) ---
+  // --- furniture proxies (Part 7: hero groups hidden atomically on GLB swap) ---
+  const proxyLiving=new THREE.Group();proxyLiving.name='proxy_living_dining';root.add(proxyLiving);
+  const proxyFoyer=new THREE.Group();proxyFoyer.name='proxy_foyer';root.add(proxyFoyer);
+  const proxyPuja=new THREE.Group();proxyPuja.name='proxy_puja';root.add(proxyPuja);
   // Drawing: TV west, curved sectional centre, dining east (NO pendant)
-  box(root,'TVWall',7.0,7.4,0,0.22,3.4,1.0,DARK); box(root,'TVScreen',7.13,7.4,0.22,0.04,2.6,0.62,TV);
-  box(root,'MediaConsole',7.35,7.4,0,0.45,2.8,0.42,WALNUT);
-  box(root,'MediaConsoleTopNero',7.35,7.4,0.42,0.47,2.84,0.04,DARK);
-  box(root,'Kaleen',9.3,7.4,0.01,3.5,3.0,0.025,RUGM);
-  box(root,'SectionalBack',9.3,8.55,0.1,3.1,0.75,0.62,CREAM); box(root,'SectionalSeat',9.3,7.95,0.08,3.1,0.75,0.42,CREAM);
-  box(root,'SectionalChaise',10.65,7.15,0.08,0.85,1.9,0.42,CREAM);
-  cyl(root,'CentreTable',9.25,7.05,0.08,0.62,0.34,MARBLE,1.25,0.8);
-  cyl(root,'Armchair1',8.15,6.15,0.05,0.42,0.62,CREAM); cyl(root,'Armchair2',9.55,6.05,0.05,0.42,0.62,CREAM);
-  cyl(root,'DiningTable',12.35,7.55,0.55,0.85,0.09,MARBLE,0.72,1.45);
-  box(root,'DiningBase',12.35,7.55,0,0.55,1.5,0.55,WALNUT); chairsAround(root,12.35,7.55);
+  box(proxyLiving,'TVWall',7.0,7.4,0,0.22,3.4,1.0,DARK); box(proxyLiving,'TVScreen',7.13,7.4,0.22,0.04,2.6,0.62,TV);
+  box(proxyLiving,'MediaConsole',7.35,7.4,0,0.45,2.8,0.42,WALNUT);
+  box(proxyLiving,'MediaConsoleTopNero',7.35,7.4,0.42,0.47,2.84,0.04,DARK);
+  box(proxyLiving,'Kaleen',9.3,7.4,0.01,3.5,3.0,0.025,RUGM);
+  box(proxyLiving,'SectionalBack',9.3,8.55,0.1,3.1,0.75,0.62,CREAM); box(proxyLiving,'SectionalSeat',9.3,7.95,0.08,3.1,0.75,0.42,CREAM);
+  box(proxyLiving,'SectionalChaise',10.65,7.15,0.08,0.85,1.9,0.42,CREAM);
+  cyl(proxyLiving,'CentreTable',9.25,7.05,0.08,0.62,0.34,MARBLE,1.25,0.8);
+  cyl(proxyLiving,'Armchair1',8.15,6.15,0.05,0.42,0.62,CREAM); cyl(proxyLiving,'Armchair2',9.55,6.05,0.05,0.42,0.62,CREAM);
+  cyl(proxyLiving,'DiningTable',12.35,7.55,0.55,0.85,0.09,MARBLE,0.72,1.45);
+  box(proxyLiving,'DiningBase',12.35,7.55,0,0.55,1.5,0.55,WALNUT); chairsAround(proxyLiving,12.35,7.55);
   // Foyer + puja (empty)
   // Foyer south double door: hinged pivots at opening x9.2..10.45, y0.45 (Part 5 animated)
   const doorLeafL=new THREE.Group();doorLeafL.name='Door_Leaf_L_Pivot';
-  doorLeafL.position.set(9.2,0,-0.45);root.add(doorLeafL);
-  box(doorLeafL,'Door_Leaf_L',0.3125,0,0,0.6,0.08,1,WALNUT);
-  box(doorLeafL,'DoorHandleL',0.55,0.07,0.4,0.04,0.04,0.3,BRASS);
+  doorLeafL.position.set(8.93,0,-0.45);proxyFoyer.add(doorLeafL);
+  box(doorLeafL,'Door_Leaf_L',0.4475,0,0,0.875,0.08,1,WALNUT);
+  box(doorLeafL,'DoorHandleL',0.8,0.07,0.4,0.04,0.04,0.3,BRASS);
   const doorLeafR=new THREE.Group();doorLeafR.name='Door_Leaf_R_Pivot';
-  doorLeafR.position.set(10.45,0,-0.45);root.add(doorLeafR);
-  box(doorLeafR,'Door_Leaf_R',-0.3125,0,0,0.6,0.08,1,WALNUT);
-  box(doorLeafR,'DoorHandleR',-0.55,0.07,0.4,0.04,0.04,0.3,BRASS);
+  doorLeafR.position.set(10.72,0,-0.45);proxyFoyer.add(doorLeafR);
+  box(doorLeafR,'Door_Leaf_R',-0.4475,0,0,0.875,0.08,1,WALNUT);
+  box(doorLeafR,'DoorHandleR',-0.8,0.07,0.4,0.04,0.04,0.3,BRASS);
   cutaway.push(doorLeafL,doorLeafR);
-  box(root,'FoyerConsoleBase',8.55,2.2,0,0.32,1.55,0.36,WALNUT);
-  box(root,'FoyerConsole',8.55,2.2,0.36,0.38,1.65,0.08,MARBLE); // light Statuario, not nero
-  box(root,'FoyerRug',9.8,2.1,0.01,1.5,2.2,0.025,RUGM);
-  box(root,'PujaJaali',7.55,2.3,0,0.12,1.6,1,JAALI);
-  box(root,'PujaDrawerEmpty',7.95,2.3,0,0.55,1.3,0.52,WALNUT);
-  box(root,'PujaDrawerTopEmpty',7.95,2.3,0.52,0.58,1.34,0.05,MARBLE); // EMPTY top, no diya/items
+  box(proxyFoyer,'FoyerConsoleBase',8.55,2.2,0,0.32,1.55,0.36,WALNUT);
+  box(proxyFoyer,'FoyerConsole',8.55,2.2,0.36,0.38,1.65,0.08,MARBLE); // light Statuario, not nero
+  box(proxyFoyer,'FoyerRug',9.8,2.1,0.01,1.5,2.2,0.025,RUGM);
+  box(proxyPuja,'PujaJaali',7.55,2.3,0,0.12,1.6,1,JAALI);
+  box(proxyPuja,'PujaDrawerEmpty',7.95,2.3,0,0.55,1.3,0.52,WALNUT);
+  box(proxyPuja,'PujaDrawerTopEmpty',7.95,2.3,0.52,0.58,1.34,0.05,MARBLE); // EMPTY top, no diya/items
   // Kitchen: island+stools, counters, pantry
   box(root,'KitchenIsland',4.1,2.25,0,2.7,1.05,0.92,MARBLE);
   for(let i=0;i<4;i++)cyl(root,'IslandStool',3.15+i*0.65,1.45,0,0.27,0.65,CREAM);
   box(root,'KitchenCounters',4.1,3.8,0,5.6,0.65,0.92,WALNUT); box(root,'ApplianceTower',7.55,3.55,0,0.9,0.9,1,WALNUT);
-  box(root,'PantryShelving',0.55,2.3,0,0.7,3.0,1,WALNUT); box(root,'BreakfastTable',6.9,1.35,0,1.2,0.8,0.72,MARBLE);
+  box(root,'PantryShelving',0.55,2.3,0,0.7,3.0,1,WALNUT); box(proxyPuja,'BreakfastTable',6.9,1.35,0,1.2,0.8,0.72,MARBLE); // in puja niche; hidden Part7
   // Deck/pool
   box(root,'PoolCoping',11.9,12.35,0,3.9,2.15,0.06,getMaterial('travertineCoping'));
   box(root,'PoolTileBed',11.9,12.35,0.06,3.6,1.9,0.12,POOLTILE);
@@ -176,7 +180,7 @@ export function buildBaseShell(){
   box(gaming,'GamingLED',gx,gy+1.3,0.9,1.7,0.05,0.05,gamingLedMat);
   cyl(gaming,'GamingSideTable',gx+1.18,gy,0,0.2,0.56,DARK);
   // brass/glass/LED accents so metals+emissives read in hero view
-  box(root,'BrassTrim',9.25,7.05,0.44,1.5,0.06,0.04,BRASS);
+  box(proxyLiving,'BrassTrim',9.25,7.05,0.44,1.5,0.06,0.04,BRASS);
   cutaway.push(box(root,'DeckGlassRail',11.9,13.55,0.05,6.5,0.05,0.75,GLASS));
   // Drawing <-> Deck north sliding glass (opening x8.4..12.6 @ y10.35): centre pair slides +-1.15
   fixedGlass('SlidingGlass_DeckFixedL',8.925,10.35,1.05,0.05);
@@ -192,7 +196,7 @@ export function buildBaseShell(){
   slider('SlidingGlass_MasterER',19.2,8.95,0.05,0.5,'z',-1,0.75);
   slider('SlidingGlass_JuniorEL',19.2,2.05,0.05,0.5,'z',1,0.75);
   slider('SlidingGlass_JuniorER',19.2,2.55,0.05,0.5,'z',-1,0.75);
-  box(root,'LivingLED',7.25,7.4,0.95,0.06,3.2,0.05,LED);
+  box(proxyLiving,'LivingLED',7.25,7.4,0.95,0.06,3.2,0.05,LED);
   box(root,'KitchenLED',4.1,3.45,0.95,5.4,0.05,0.05,LED);
   box(root,'PoolLightStrip',11.9,11.45,0.1,3.4,0.06,0.08,getMaterial('poolLight'));
   void COGNAC; void SOIL;
@@ -209,15 +213,16 @@ function mergeStatic(root:THREE.Group){
   const MERGE=new Set(['Wall','WallCap','AOSkirt','MasterChairProxy','MasterChairBack','PergolaSlat',
     'Planter','GardenPlanter','IslandStool','TeakBorder','CellFoundation']);
   root.updateMatrixWorld(true);
-  const invRoot=new THREE.Matrix4().copy(root.matrixWorld).invert();
   const groups=new Map<string,THREE.Mesh[]>();
   root.traverse(o=>{if(o instanceof THREE.Mesh&&MERGE.has(o.name)){
     const k=o.name;groups.set(k,[...(groups.get(k)??[]),o]);}});
   for(const[name,meshes]of groups){
     if(meshes.length<2)continue;
+    const parent=meshes[0].parent??root;
+    const invParent=new THREE.Matrix4().copy(parent.matrixWorld).invert();
     const geos=meshes.map(m=>{const g=m.geometry.clone();
-      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(invRoot,m.matrixWorld));return g;});
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(invParent,m.matrixWorld));return g;});
     const merged=mergeGeometries(geos,false);if(!merged)continue;
     const mesh=new THREE.Mesh(merged,meshes[0].material);mesh.name=name+'_Merged';
-    mesh.castShadow=meshes[0].castShadow;mesh.receiveShadow=true;root.add(mesh);
+    mesh.castShadow=meshes[0].castShadow;mesh.receiveShadow=true;parent.add(mesh);
     meshes.forEach(m=>m.removeFromParent());}}

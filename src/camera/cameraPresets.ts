@@ -13,7 +13,7 @@ export const PRESETS:Preset[]=[
  {id:'isometric',label:'Isometric Cutaway',mode:'PERSP',fov:35,hud:true,
   pos:new THREE.Vector3(-6.8,17,26),target:new THREE.Vector3(0.8,0,-0.6)},
  P('foyer','Foyer Entrance',[9.75,2.25,0.7],[-0.35,3.8,5.2],40),
- P('puja','Puja Room',[7.85,2.25,0.7],[1.7,3.2,3.4],38),
+ P('puja','Puja Room',[6.95,1.45,0.7],[2.3,3.1,3.3],38), // Part7 hero puja niche centre
  P('living-dining','Grand Living & Dining',[10.55,7.1,0.6],[4.6,6.2,7.8],38),
  P('deck-pool','Deck & Pool',[10.55,12.05,0.3],[5.4,5.4,6.2],38),
  P('master-suite','Master Suite',[16.8,8.8,0.6],[-4.8,5.6,5.4],40),

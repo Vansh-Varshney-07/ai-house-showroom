@@ -17,6 +17,7 @@ import {WalkController} from './camera/walkController';
 import {PRESETS,presetById,presetByLabel,presetForCell} from './camera/cameraPresets';
 import {RoomPicker} from './interaction/roomPicker';
 import {installShortcuts,readHash,writeHash} from './interaction/shortcuts';
+import {loadHeroPack,getHeroStats} from './assets/heroSwap';
 import * as THREE from 'three';
 
 createLoadingScreen();setLoadingProgress(30,'Building cutaway…');
@@ -92,10 +93,13 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
   doors.update(dt);cutaway.update(dt);ambient.update(dt);tickEnvDamp(dt);
   lighting.update(dt);postFX.render(dt);});
 hideLoadingScreen();
+// Part 7: stream hero GLB after first shell frame; proxies stay until swap succeeds
+requestAnimationFrame(()=>{void loadHeroPack(apartmentRoot,doors,cutaway,renderer);});
 (window as any).__SHOWROOM_DEBUG__={scene,camera,controls,apartmentRoot,
   setLoadingProgress,hideLoadingScreen,rig,tour,walk,picker,
   loadZone:(id:string)=>loadZone(id,apartmentRoot),getStats:()=>getStats(renderer,scene),
   doors,cutaway,concepts,ambient,
+  getHeroStats:()=>({...getHeroStats(),drawCalls:renderer.info.render.calls}),
   getPart5State:()=>({doorsOpen:doors.isOpen,doorProgress:+doors.progress.toFixed(3),
     cutawayHeight:+cutaway.height.toFixed(3),cutawayTarget:cutaway.target,
     concept:concepts.concept,reducedMotion:ambient.reducedMotion,

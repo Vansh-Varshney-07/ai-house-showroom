@@ -8,6 +8,11 @@ export class DoorController{
   isOpen=false; private t=0; private from=0; private target=0; private anim=1;
   onChange:((open:boolean)=>void)|null=null;
   private refs:Part5Refs;
+  private heroL:THREE.Object3D|null=null; private heroR:THREE.Object3D|null=null;
+  /** Part 7: attach real GLB foyer door hinge pivots (swing with proxy state). */
+  attachHeroFoyerDoor(leftPivot:THREE.Object3D,rightPivot:THREE.Object3D){
+    this.heroL=leftPivot;this.heroR=rightPivot;this.apply(this.t);}
+  get heroAttached(){return !!(this.heroL&&this.heroR);}
   constructor(root:THREE.Object3D){
     this.refs=root.userData.part5 as Part5Refs;
     addEventListener('showroom:doorsToggle',(e:Event)=>{
@@ -30,6 +35,8 @@ export class DoorController{
     const ang=THREE.MathUtils.degToRad(82)*t;
     if(this.refs?.doorLeafL)this.refs.doorLeafL.rotation.y=ang;   // inward swing
     if(this.refs?.doorLeafR)this.refs.doorLeafR.rotation.y=-ang;
+    if(this.heroL)this.heroL.rotation.y=ang;
+    if(this.heroR)this.heroR.rotation.y=-ang;
     for(const s of this.refs?.sliders??[]){
       s.obj.position.copy(s.closed);
       if(s.axis==='x')s.obj.position.x+=s.dir*s.dist*t;

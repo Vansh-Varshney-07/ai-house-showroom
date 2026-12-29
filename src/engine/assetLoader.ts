@@ -28,6 +28,11 @@ export function loadMaster(id:string):Promise<THREE.Group>{
   });
   masterCache.set(id,p); return p;
 }
+/** Part 7: direct GLB load with byte progress (DRACO decoder local /draco/). */
+export function loadGLB(url:string,onProgress?:(loaded:number,total:number)=>void):Promise<THREE.Group>{
+  return new Promise((resolve,reject)=>{
+    gltf.load(url,g=>{stripArtifacts(g.scene);resolve(g.scene);},
+      e=>onProgress?.(e.loaded,e.total),reject);});}
 function massingBlock(w:number,d:number,h:number,label:string){
   placeholders++;
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
