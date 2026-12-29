@@ -5,7 +5,7 @@ import {getDoorCollisionBlocks,type Part5Refs} from '../scene/baseShell';
  * GLB nodes named Door_Leaf_L / Door_Leaf_R / SlidingGlass_* if present. */
 const easeOutCubic=(t:number)=>1-Math.pow(1-t,3);
 export class DoorController{
-  isOpen=false; private t=0; private from=0; private target=0; private anim=1;
+  isOpen=false; pinned=false; private t=0; private from=0; private target=0; private anim=1;
   onChange:((open:boolean)=>void)|null=null;
   private refs:Part5Refs;
   private heroL:THREE.Object3D|null=null; private heroR:THREE.Object3D|null=null;
@@ -17,7 +17,7 @@ export class DoorController{
     this.refs=root.userData.part5 as Part5Refs;
     addEventListener('showroom:doorsToggle',(e:Event)=>{
       const d=(e as CustomEvent).detail as {doorsOpen?:boolean}|undefined;
-      this.setOpen(typeof d?.doorsOpen==='boolean'?d.doorsOpen:!this.isOpen);});
+      this.pinned=true;this.setOpen(typeof d?.doorsOpen==='boolean'?d.doorsOpen:!this.isOpen);});
     this.apply(0);}
   setOpen(open:boolean,instant=false){
     if(open===this.isOpen&&!instant)return;

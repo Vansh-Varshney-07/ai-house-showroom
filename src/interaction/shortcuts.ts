@@ -3,7 +3,8 @@ export interface ShortcutHandlers{
   presetByIndex:(i:number)=>void; preset:(id:string)=>void;
   toggleWalk:()=>void; toggleTour:()=>void; escape:()=>void; photoreal:()=>void;
   loop?:()=>void; mood?:()=>void; hideHud?:()=>void;
-  tourStep?:(d:number)=>void;}
+  tourStep?:(d:number)=>void; lamps?:()=>void; sun?:(d:number)=>void;
+  doorsAll?:(open:boolean)=>void; nextSpot?:()=>void;}
 export function installShortcuts(h:ShortcutHandlers){
   addEventListener('keydown',e=>{
     const t=e.target as HTMLElement;
@@ -14,7 +15,12 @@ export function installShortcuts(h:ShortcutHandlers){
       case 'i':h.preset('isometric');break;
       case 'v':h.toggleWalk();break;
       case 'r':h.photoreal();break;
-      case 'l':h.loop?.();break;
+      case 'l':if(e.shiftKey)h.loop?.();else h.lamps?.();break;
+      case '[':h.sun?.(-1);break;
+      case ']':h.sun?.(1);break;
+      case 'o':h.doorsAll?.(true);break;
+      case 'c':h.doorsAll?.(false);break;
+      case 'tab':e.preventDefault();h.nextSpot?.();break;
       case 'm':h.mood?.();break;
       case 'h':h.hideHud?.();break;
       case 'arrowleft':h.tourStep?.(-1);break;

@@ -45,3 +45,17 @@ body.hud-hidden #hudChip{display:block;opacity:.75}
 }
 @media(max-width:640px){#title{max-width:46vw}#title p{font-size:9px}
  #tour{max-width:52vw;padding:8px}#tour .status{display:none}}
+
+#plan2d{left:50%;top:50%;transform:translate(-50%,-50%);width:min(920px,94vw);max-height:88vh;overflow:auto;padding:14px;z-index:45}
+#finishes{right:18px;bottom:86px;width:260px;padding:14px;z-index:45;display:flex;flex-direction:column;gap:8px}
+#finishes label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#b9c7d6}
+#finishes select{font:inherit;padding:6px;border-radius:8px;background:rgba(255,255,255,.08);color:#e7eef5;border:1px solid rgba(255,255,255,.15)}
+.planHead{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px}
+#welcome{left:50%;top:50%;transform:translate(-50%,-50%);padding:26px 30px;z-index:48;text-align:center;max-width:min(480px,92vw)}
+#welcome h1{font-size:17px;letter-spacing:.08em;margin:0 0 6px}#welcome p{margin:3px 0;color:#b9c7d6;font-size:12px;letter-spacing:.08em}
+#welcome .concept{font-style:italic;letter-spacing:0}
+.welcomeBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 10px}
+.welcomeBtns button{min-height:44px;padding:8px 14px}#wTour{background:#d9b878;color:#1a222c;font-weight:800}
+#welcome small{color:#93a7ba;font-size:10px}
+#dpad button[data-k="hold"]{grid-column:1/4;height:44px}
+@media(max-width:640px){#finishes{right:10px;left:10px;width:auto}}

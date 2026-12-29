@@ -1,8 +1,123 @@
-{"packs":[
-{"packId":"core-living-foyer-puja","lightMapUrl":null,"aoMapUrl":null,"intensityDay":0.42,"intensityGolden":0.52,"intensityNight":0.28,"status":"pending"},
-{"packId":"deck-pool","lightMapUrl":null,"aoMapUrl":null,"intensityDay":0.42,"intensityGolden":0.52,"intensityNight":0.28,"status":"pending"},
-{"packId":"kitchen-pantry","lightMapUrl":null,"aoMapUrl":null,"intensityDay":0.42,"intensityGolden":0.52,"intensityNight":0.28,"status":"pending"},
-{"packId":"bed1-upper","lightMapUrl":null,"aoMapUrl":null,"intensityDay":0.42,"intensityGolden":0.52,"intensityNight":0.28,"status":"pending"},
-{"packId":"bed2-lower","lightMapUrl":null,"aoMapUrl":null,"intensityDay":0.42,"intensityGolden":0.52,"intensityNight":0.28,"status":"pending"},
-{"packId":"rooms-123","lightMapUrl":null,"aoMapUrl":null,"intensityDay":0.42,"intensityGolden":0.52,"intensityNight":0.28,"status":"pending"},
-{"packId":"bed3-gaming","lightMapUrl":null,"aoMapUrl":null,"intensityDay":0.42,"intensityGolden":0.52,"intensityNight":0.28,"status":"pending"}]}
+{
+ "packs": [
+  {
+   "packId": "core-living-foyer-puja",
+   "daylight": {
+    "url": null,
+    "status": "pending"
+   },
+   "lamps": {
+    "url": null,
+    "status": "pending"
+   },
+   "lightMapUrl": null,
+   "aoMapUrl": null,
+   "intensityDay": 0.42,
+   "intensityGolden": 0.52,
+   "intensityNight": 0.28,
+   "status": "pending"
+  },
+  {
+   "packId": "deck-pool",
+   "daylight": {
+    "url": null,
+    "status": "pending"
+   },
+   "lamps": {
+    "url": null,
+    "status": "pending"
+   },
+   "lightMapUrl": null,
+   "aoMapUrl": null,
+   "intensityDay": 0.42,
+   "intensityGolden": 0.52,
+   "intensityNight": 0.28,
+   "status": "pending"
+  },
+  {
+   "packId": "kitchen-pantry",
+   "daylight": {
+    "url": null,
+    "status": "pending"
+   },
+   "lamps": {
+    "url": null,
+    "status": "pending"
+   },
+   "lightMapUrl": null,
+   "aoMapUrl": null,
+   "intensityDay": 0.42,
+   "intensityGolden": 0.52,
+   "intensityNight": 0.28,
+   "status": "pending"
+  },
+  {
+   "packId": "bed1-upper",
+   "daylight": {
+    "url": null,
+    "status": "pending"
+   },
+   "lamps": {
+    "url": null,
+    "status": "pending"
+   },
+   "lightMapUrl": null,
+   "aoMapUrl": null,
+   "intensityDay": 0.42,
+   "intensityGolden": 0.52,
+   "intensityNight": 0.28,
+   "status": "pending"
+  },
+  {
+   "packId": "bed2-lower",
+   "daylight": {
+    "url": null,
+    "status": "pending"
+   },
+   "lamps": {
+    "url": null,
+    "status": "pending"
+   },
+   "lightMapUrl": null,
+   "aoMapUrl": null,
+   "intensityDay": 0.42,
+   "intensityGolden": 0.52,
+   "intensityNight": 0.28,
+   "status": "pending"
+  },
+  {
+   "packId": "rooms-123",
+   "daylight": {
+    "url": null,
+    "status": "pending"
+   },
+   "lamps": {
+    "url": null,
+    "status": "pending"
+   },
+   "lightMapUrl": null,
+   "aoMapUrl": null,
+   "intensityDay": 0.42,
+   "intensityGolden": 0.52,
+   "intensityNight": 0.28,
+   "status": "pending"
+  },
+  {
+   "packId": "bed3-gaming",
+   "daylight": {
+    "url": null,
+    "status": "pending"
+   },
+   "lamps": {
+    "url": null,
+    "status": "pending"
+   },
+   "lightMapUrl": null,
+   "aoMapUrl": null,
+   "intensityDay": 0.42,
+   "intensityGolden": 0.52,
+   "intensityNight": 0.28,
+   "status": "pending"
+  }
+ ]
+}

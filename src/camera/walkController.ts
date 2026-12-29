@@ -3,7 +3,7 @@ import {CELLS,blenderToWorld} from './worldCoords';
 import type {CameraRig} from './cameraRig';
 /** Doorway gaps punched in cell-edge walls: [axis, coord, from, to] Blender metres.
  * axis 'y' = horizontal wall at by=coord, gap bx from..to; 'x' = vertical wall. */
-const OPENINGS:[string,number,number,number][]=[
+export const OPENINGS:[string,number,number,number][]=[
  ['y',0.45,9.2,10.45],            // foyer south double door
  ['y',4.1,8.8,10.9],              // foyer -> drawing
  ['x',8.2,2.7,3.8],               // foyer -> puja/kitchen block
@@ -59,6 +59,8 @@ export class WalkController{
   private doorBlocks:Seg[]=[];
   /** Part 5: closed foyer double door blocks exit; open lets player pass. */
   setDoorBlocks(blocks:Seg[]){this.doorBlocks=blocks;}
+  path:THREE.Vector3[]=[]; holdWalk=false;
+  followPath(p:THREE.Vector3[]){this.path=p;}
   private dragging=false; private lastX=0; private lastY=0;
   constructor(private rig:CameraRig,private canvas:HTMLCanvasElement){
     addEventListener('keydown',e=>{if(this.active)this.keys.add(e.key.toLowerCase());});
@@ -103,27 +105,31 @@ export class WalkController{
   private showDpad(){
     if(this.dpad||!(innerWidth<768||matchMedia('(pointer:coarse)').matches))return;
     const d=document.createElement('div');d.id='dpad';d.className='card';
-    d.innerHTML=['w','a','s','d'].map(k=>
-      `<button data-k="${k}">${{w:'▲',a:'◀',s:'▼',d:'▶'}[k]}</button>`).join('');
+    d.innerHTML=['w','a','s','d'].concat(['hold']).map(k=>
+      `<button data-k="${k}">${({w:'▲',a:'◀',s:'▼',d:'▶',hold:'Hold to walk'} as any)[k]}</button>`).join('');
     document.body.append(d);this.dpad=d;
     d.querySelectorAll<HTMLElement>('button').forEach(b=>{
       const k=b.dataset.k!;
-      b.addEventListener('pointerdown',e=>{e.preventDefault();this.keys.add(k);});
+      b.addEventListener('pointerdown',e=>{e.preventDefault();if(k==='hold')this.holdWalk=true;else this.keys.add(k);});
       ['pointerup','pointerleave','pointercancel'].forEach(ev=>
-        b.addEventListener(ev,()=>this.keys.delete(k)));});}
+        b.addEventListener(ev,()=>{this.keys.delete(k);if(k==='hold')this.holdWalk=false;}));});}
   private hideDpad(){this.dpad?.remove();this.dpad=null;}
   update(dt:number){
     if(!this.active)return;
     dt=Math.min(dt,0.05);
     const k=this.keys;
-    const fwd=(k.has('w')||k.has('arrowup')?1:0)-(k.has('s')||k.has('arrowdown')?1:0);
+    let pathWish:THREE.Vector2|null=null;
+    if(this.path.length){const t=this.path[0];const dx=t.x-this.pos.x,dz=t.z-this.pos.z;
+      if(Math.hypot(dx,dz)<0.18)this.path.shift();
+      else{this.yaw=Math.atan2(-dx,-dz);pathWish=new THREE.Vector2(dx,dz).normalize().multiplyScalar(1.7);}}
+    const fwd=(k.has('w')||k.has('arrowup')||this.holdWalk?1:0)-(k.has('s')||k.has('arrowdown')?1:0);
     const strafe=(k.has('d')||k.has('arrowright')?1:0)-(k.has('a')||k.has('arrowleft')?1:0);
     const speed=k.has('shift')?3.4:1.85;
     const f=this.forward(),r=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));
     const wish=new THREE.Vector2(
       (f.x*fwd+r.x*strafe),(f.z*fwd+r.z*strafe));
     if(wish.lengthSq()>0)wish.normalize().multiplyScalar(speed);
-    this.vel.lerp(wish,1-Math.exp(-dt*10));
+    this.vel.lerp(pathWish??wish,1-Math.exp(-dt*10));
     this.pos.x+=this.vel.x*dt;this.pos.z+=this.vel.y*dt;
     this.collide();this.pos.y=1.62;this.apply();}
   private collide(){

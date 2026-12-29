@@ -2,7 +2,8 @@ export interface HudCallbacks{
   onPreset?:(label:string)=>void;onTour?:()=>void;onTourPrev?:()=>void;
   onTourNext?:()=>void;onTourPlay?:()=>void;onTourLoop?:()=>void;
   onLighting?:(m:string)=>void;onCurtains?:()=>void;onStyle?:(s:string)=>void;
-  onMode?:(m:string)=>void;onPhotoreal?:()=>void;onCutaway?:()=>void}
+  onMode?:(m:string)=>void;onPhotoreal?:()=>void;onCutaway?:()=>void;
+  onPlan?:()=>void;onFinishes?:()=>void;onLamps?:()=>void;onSun?:(d:number)=>void}
 export interface HudApi{
   announce:(msg:string)=>void;
   setActivePreset:(label:string|null)=>void;
@@ -22,8 +23,11 @@ export function createHud(cb:HudCallbacks={}):HudApi{
       <button id="curtains">DOORS: CLOSED</button>
       <button id="cutaway" title="Wall cutaway height">WALL 1.2m</button>
       <select id="style" aria-label="Concept"><option value="c2" title="Concept 2: Modern Italian Opulence">CONCEPT 2: ITALIAN</option><option value="c1" title="Concept 1: Warm Travertine Minimal">CONCEPT 1: TRAVERTINE</option><option value="c3" title="Concept 3: Midnight Nero Luxe">CONCEPT 3: NERO</option></select>
-      <button data-mode="WALK">WALK MODE (WASD)</button><button data-mode="ORBIT" class="active">ORBIT MODE</button>
-      <button id="photoreal" title="Compare Blender Cycles render">PHOTOREAL (R)</button></div>`),
+      <button data-mode="WALK">WALK (WASD)</button><button data-mode="ORBIT" class="active">ORBIT</button>
+      <button id="photoreal" title="Compare Blender Cycles render">PHOTOREAL (R)</button>
+      <button id="plan2dBtn">2D PLAN</button><button id="finishesBtn">FINISHES</button>
+      <button id="lampsBtn" class="active" aria-pressed="true" title="Lamps (L)">LAMPS</button>
+      <button id="sunPrev" title="Sun earlier ([)">☀−</button><button id="sunNext" title="Sun later (])">☀+</button></div>`),
     el('<div class="card" id="toast" style="display:none"></div>'),
     el('<div id="srLive" aria-live="polite"></div>'),
     el('<button class="card" id="hudChip">Press H or tap to show HUD</button>'));
@@ -68,6 +72,11 @@ export function createHud(cb:HudCallbacks={}):HudApi{
     cb.onCurtains?.();};
   $('cutaway').onclick=()=>cb.onCutaway?.();
   $('photoreal').onclick=()=>cb.onPhotoreal?.();
+  $('plan2dBtn').onclick=()=>cb.onPlan?.();
+  $('finishesBtn').onclick=()=>cb.onFinishes?.();
+  $('lampsBtn').onclick=()=>cb.onLamps?.();
+  $('sunPrev').onclick=()=>cb.onSun?.(-1);
+  $('sunNext').onclick=()=>cb.onSun?.(1);
   $('hudChip').onclick=()=>document.body.classList.remove('hud-hidden');
   document.querySelectorAll('button').forEach(b=>{
     if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',b.textContent?.trim()||'button');});
