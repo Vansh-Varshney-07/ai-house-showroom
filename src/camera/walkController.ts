@@ -6,10 +6,10 @@ import type {CameraRig} from './cameraRig';
 export const OPENINGS:[string,number,number,number][]=[
  ['y',0.45,9.2,10.45],            // foyer south double door
  ['y',4.1,8.8,10.9],              // foyer -> drawing
- ['x',8.2,1.0,2.0],               // foyer -> utility/kitchen only (NOT puja)
  ['y',4.1,6.9,7.9],               // drawing -> puja (only puja entry)
  ['x',5.85,1.0,2.0],              // kitchen -> utility (puja wall solid north of this)
- ['y',4.1,1.8,3.0],               // kitchen -> passage west
+ ['x',6.7,4.6,5.6],               // drawing -> drawing-west (beside puja, to kitchen entry)
+ ['y',4.1,4.8,5.7],               // drawing-west -> kitchen (only kitchen entry, beside puja; puja wall solid)
  ['y',6.9,1.8,3.0],               // passage -> bed3
  ['x',3.6,5.0,6.0],               // passage -> drawing west gallery
  ['x',6.7,7.4,8.6],               // bed3 -> drawing

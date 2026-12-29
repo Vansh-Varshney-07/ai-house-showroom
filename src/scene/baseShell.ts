@@ -73,7 +73,7 @@ export function buildBaseShell(){
   const seen=new Set<string>();
   // doorway gaps (Part 4 walk): [axis,coord,from,to] Blender m, mirrors walkController
   const OPENINGS:[string,number,number,number][]=[
-   ['y',4.1,8.8,10.9],['x',8.2,1.0,2.0],['y',4.1,6.9,7.9],['x',5.85,1.0,2.0],['y',4.1,1.8,3.0],['y',6.9,1.8,3.0],['x',3.6,5.0,6.0],
+   ['y',4.1,8.8,10.9],['y',4.1,6.9,7.9],['x',5.85,1.0,2.0],['x',6.7,4.6,5.6],['y',4.1,4.8,5.7],['y',6.9,1.8,3.0],['x',3.6,5.0,6.0],
    ['x',6.7,7.4,8.6],['y',10.35,8.4,12.6],['x',14.4,7.7,8.9],['x',14.4,4.9,6.0],
    ['y',4.1,15.4,16.6],['y',4.1,11.7,12.3],['y',2.3,11.6,12.3],['x',12.85,2.9,3.6],
    ['x',14.4,2.6,3.5],['y',10.65,2.4,3.6],['y',10.7,15.8,17.2],['x',19.2,8.2,9.2],
@@ -207,14 +207,14 @@ export function buildBaseShell(){
   box(p85,'part85_art_canvas',0.14,5.5,0.66,0.03,0.92,0.65,TAUPE);
   cyl(p85,'part85_vase',0.32,5.05,0.51,0.09,0.3,WHITE);
   // DrawingWest gallery bench (olive planter from foliageFactory at 6.15,6.35)
-  box(p85,'part85_bench_seat',5.0,5.35,0.34,1.65,0.52,0.16,CREAM);
-  box(p85,'part85_bench_base',5.0,5.35,0.06,1.45,0.4,0.28,WALNUT);
+  box(p85,'part85_bench_seat',5.0,5.85,0.34,1.65,0.52,0.16,CREAM);
+  box(p85,'part85_bench_base',5.0,5.85,0.06,1.45,0.4,0.28,WALNUT);
   box(p85,'part85_gallery_rug',5.15,5.5,0.006,2.5,1.7,0.018,RUGM);
   // Final polish DrawingWest gallery vestibule: console + art on south wall
-  box(p85,'part85_dw_console',5.15,4.38,0.4,1.9,0.34,0.1,WALNUT);
-  box(p85,'part85_dw_art_frame',5.15,4.17,0.58,1.25,0.05,0.52,BRASS);
-  box(p85,'part85_dw_art_canvas',5.15,4.21,0.62,1.12,0.03,0.42,TAUPE);
-  cyl(p85,'part85_dw_vase',4.55,4.38,0.5,0.08,0.28,WHITE);
+  box(p85,'part85_dw_console',3.95,4.38,0.4,1.5,0.34,0.1,WALNUT); // clear of kitchen doorway bx4.8..5.7
+  box(p85,'part85_dw_art_frame',3.95,4.17,0.58,1.1,0.05,0.52,BRASS);
+  box(p85,'part85_dw_art_canvas',3.95,4.21,0.62,0.98,0.03,0.42,TAUPE);
+  cyl(p85,'part85_dw_vase',3.45,4.38,0.5,0.08,0.28,WHITE);
   // Contact shadow ellipses (ground hero furniture until lightmaps land)
   const contact=(x:number,y:number,w:number,d:number)=>{
     const m=new THREE.Mesh(new THREE.CircleGeometry(0.5,36),

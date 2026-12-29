@@ -53,6 +53,9 @@ function splitPendant(geo:THREE.BufferGeometry):[THREE.BufferGeometry|null,THREE
     const cx=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3;
     const cy=(pos.getY(i)+pos.getY(i+1)+pos.getY(i+2))/3;
     const cz=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;
+    const bx=0.05+0.64*cx,by=0.5-0.64*cz;
+    const doorCut=bx>4.68&&bx<5.9&&by>3.28&&by<4.18&&cy<3.4; // kitchen entry beside Puja: counter run ends before doorway
+    if(doorCut)continue;
     const isP=cy>1.42&&cx>4.25&&cx<6.65&&cz>-3.1&&cz<-2.6;
     const dst=isP?pdata:data;
     for(const a of attrs){const at=g.attributes[a] as THREE.BufferAttribute;

@@ -18,7 +18,7 @@ export const PRESETS:Preset[]=[
  P('deck-pool','Deck & Pool',[10.55,12.05,0.3],[5.4,5.4,6.2],38),
  P('master-suite','Master Suite',[16.8,8.8,0.6],[-4.8,5.6,5.4],40),
  P('junior-suite','Junior Suite',[16.8,2.28,0.6],[-4.4,5.2,5.6],40),
- P('kitchen','Kitchen & Pantry',[3.8,2.25,0.65],[4.8,5.4,5.6],38),
+ P('kitchen','Kitchen & Pantry',[3.8,2.25,0.65],[3.4,5.2,-4.9],38), // from Drawing, entry beside Puja
  // secondary (tap-to-focus / extra panel rows kept from Part 1)
  P('bed3-gaming','Bed 3 & Gaming',[3.6,8.9,0.5],[3.4,6.4,6.6],40,false),
  P('dining-detail','Dining Detail',[12.6,7.6,0.6],[3.6,4.6,5.6],38,false),
