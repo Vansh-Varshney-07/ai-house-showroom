@@ -1,5 +1,5 @@
 import {CELLS,dimsLabel} from '../camera/worldCoords';
-const PRESET:Record<string,string>={EntranceFoyer:'foyer',KitchenBlock:'kitchen',Drawing:'living-dining',
+const PRESET:Record<string,string>={EntranceFoyer:'foyer',KitchenBlock:'kitchen',KitchenUtility:'kitchen',PujaRoom:'puja',Drawing:'living-dining',
  DrawingWest:'living-dining',DeckPool:'deck-pool',Bedroom1:'master-suite',Bedroom2:'junior-suite',
  Bed3Block:'bed3-gaming',BathWardrobeEast:'baths-closets',Dressing:'baths-closets',
  WardrobeSouth:'baths-closets',WashroomSouth:'baths-closets'};

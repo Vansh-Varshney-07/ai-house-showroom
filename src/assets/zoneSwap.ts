@@ -18,7 +18,7 @@ import type {CutawayController} from '../interaction/cutawayController';
 interface PackDef{id:string;s:number;sy?:number;ox:number;oz:number;oy?:number;cells:string[]}
 const PACKS:PackDef[]=[ // Part 8.5: deck first, streams parallel with hero
  {id:'deck-pool',s:0.407,sy:0.36,ox:6.52,oz:-9.91,oy:-0.09,cells:['DeckPool']}, // final polish 1.26x XZ, height capped, centred in DeckPool
- {id:'kitchen-pantry',s:0.64,ox:0.05,oz:-0.5,cells:['KitchenBlock']},
+ {id:'kitchen-pantry',s:0.64,ox:0.05,oz:-0.5,cells:['KitchenBlock','KitchenUtility']},
  {id:'bed1-upper',s:0.78,ox:14.45,oz:-4.57,cells:['Bedroom1','BathWardrobeEast']}, // west-wall flush
  {id:'bed2-lower',s:0.72,ox:16.45,oz:-2.3,cells:['Bedroom2']},
  {id:'rooms-123',s:1.08,ox:12.85,oz:-2.05,cells:['Dressing','WardrobeSouth','WashroomSouth']},
@@ -103,7 +103,10 @@ export async function loadZonePacks(root:THREE.Object3D,cutaway:CutawayControlle
         if(def.id==='kitchen-pantry'){
           if(o.parent?.name==='41_PantryShelving_Root')sub='pantryShelf';
           else if(/^(Back|Cornice\.001|Glass0|FrameH0|Counter|Backsplash|CanLid0|Book0|Book1|Book2|Bowl|UnderCabinetLED)$/.test(o.name))sub='pantryCab';
-          else if(/^Pendant/.test(o.name))sub='pendant';}
+          else if(/^Pendant/.test(o.name))sub='pendant';
+          // Puja/utility swap: NE utility meshes move SE, clear of PujaRoom
+          const _c=ob.getCenter(new THREE.Vector3());
+          if(0.05+0.64*_c.x>5.85&&0.5-0.64*_c.z>2.3)sub='utilitySE';}
         const push=(sb:string,tl:boolean,geo:THREE.BufferGeometry|null)=>{
           if(!geo)return;
           const key=`${sb}|${tl?'tall':'static'}|${mats[0].uuid}`;
@@ -127,6 +130,7 @@ export async function loadZonePacks(root:THREE.Object3D,cutaway:CutawayControlle
         // Part 8.5 pantry bay: shelving NW bay, cabinets SW bay (pack-local offsets)
         if(e.sub==='pantryShelf')m.position.set(0.95,0,0.16);
         if(e.sub==='pantryCab')m.position.set(-0.1,0,-0.64);
+        if(e.sub==='utilitySE')m.position.set(0,0,2.89); // by -1.85m into utility SE
         if(e.tall){const tg=new THREE.Group();tg.name=m.name+'_group';tg.add(m);
           group.add(tg);cutaway.registerTall(tg);}
         else group.add(m);

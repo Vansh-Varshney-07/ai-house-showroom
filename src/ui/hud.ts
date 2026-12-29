@@ -15,7 +15,7 @@ export function createHud(cb:HudCallbacks={}):HudApi{
   const el=(html:string)=>{const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild as HTMLElement;};
   document.body.append(
     el('<div class="card" id="title"><h1>ARCHITECTURAL 3D SHOWROOM</h1><p>3,250 SQ.FT. 3 BHK APARTMENT</p><p class="concept">Concept 2: Modern Italian Opulence</p></div>'),
-    el('<div class="card" id="tour"><div class="status" id="tourStatus">TOUR MODE: FOYER → PUJA → LIVING</div><button id="tourPrev" aria-label="Previous">|◀</button> <button id="tourPlay" aria-label="Play/Pause">▶</button> <button id="tourNext" aria-label="Next">▶|</button> <button id="tourLoop" class="loopOn" aria-label="Loop">↻</button><button id="startTour">START TOUR</button><div id="tourBar"><div id="tourFill"></div></div></div>'),
+    el('<div class="card" id="tour"><div class="status" id="tourStatus">TOUR MODE: FOYER → LIVING → PUJA</div><button id="tourPrev" aria-label="Previous">|◀</button> <button id="tourPlay" aria-label="Play/Pause">▶</button> <button id="tourNext" aria-label="Next">▶|</button> <button id="tourLoop" class="loopOn" aria-label="Loop">↻</button><button id="startTour">START TOUR</button><div id="tourBar"><div id="tourFill"></div></div></div>'),
     el(`<div class="card" id="presets"><h2>CAMERA PRESETS</h2>${PRESETS.map(p=>`<button data-preset="${p}" class="${p==='Isometric Cutaway'?'active':''}">${p}</button>`).join('')}</div>`),
     el('<div class="card" id="hint">Drag to Orbit · Scroll to Zoom · Tap any room to explore</div>'),
     el(`<div class="card" id="toolbar">
@@ -38,7 +38,7 @@ export function createHud(cb:HudCallbacks={}):HudApi{
       .forEach(x=>x.classList.toggle('active',x.dataset.preset===label));},
     setTour(status,index,count,label,progress,loop){
       $('tourStatus').textContent=status==='IDLE'
-        ?'TOUR MODE: FOYER → PUJA → LIVING'
+        ?'TOUR MODE: FOYER → LIVING → PUJA'
         :`STOP ${index+1}/${count} · ${label.toUpperCase()}`;
       $('startTour').textContent=status==='IDLE'?'START TOUR':'STOP TOUR';
       $('tourPlay').textContent=status==='PLAYING'?'||':'▶';

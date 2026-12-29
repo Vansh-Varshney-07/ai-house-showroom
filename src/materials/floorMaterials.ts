@@ -8,6 +8,8 @@ export const FLOOR_SPECS:Record<string,FloorSpec>={
   Drawing:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
   DrawingWest:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
   EntranceFoyer:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
+  KitchenUtility:{generator:'herringboneWalnut',spanM:3.6,roughness:1,notes:'utility herringbone, south of Puja wall'},
+  PujaRoom:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'puja marble, entry from Drawing only'},
   KitchenBlock:{generator:'herringboneWalnut',spanM:3.6,roughness:1,notes:'Part8.5 warm oak herringbone 0.11x0.44m planks, seam .84/face .50'},
   Bedroom1:{generator:'walnutPlank',spanM:1.8,roughness:.92,notes:'E-W planks'},
   Bedroom2:{generator:'walnutPlank',spanM:1.8,roughness:.92,notes:'E-W planks'},

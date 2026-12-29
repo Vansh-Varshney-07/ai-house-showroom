@@ -13,7 +13,7 @@ export const PRESETS:Preset[]=[
  {id:'isometric',label:'Isometric Cutaway',mode:'PERSP',fov:35,hud:true,
   pos:new THREE.Vector3(-6.8,17,26),target:new THREE.Vector3(0.8,0,-0.6)},
  P('foyer','Foyer Entrance',[9.45,1.95,0.75],[0.55,3.5,4.9],40), // SE elevated, door+mirror+console clear of panel
- P('puja','Puja Room',[6.95,1.45,0.7],[1.85,2.65,2.85],38), // Part7 hero puja niche centre
+ P('puja','Puja Room',[7.0,3.2,0.7],[-1.2,3.4,-3.6],38), // NE puja, viewed from Drawing entry
  P('living-dining','Grand Living & Dining',[10.55,7.1,0.6],[4.6,6.2,7.8],38),
  P('deck-pool','Deck & Pool',[10.55,12.05,0.3],[5.4,5.4,6.2],38),
  P('master-suite','Master Suite',[16.8,8.8,0.6],[-4.8,5.6,5.4],40),
@@ -39,7 +39,7 @@ export function fitCellPreset(cellId:string,padding=1.35):Preset{
     target:b.center.clone().setY(0.4),pos:b.center.clone().add(dir.multiplyScalar(dist))};}
 export const CELL_PRESET:Record<string,string>={
   Drawing:'living-dining',DrawingWest:'living-dining',EntranceFoyer:'foyer',
-  KitchenBlock:'kitchen',DeckPool:'deck-pool',Bedroom1:'master-suite',
+  KitchenBlock:'kitchen',KitchenUtility:'kitchen',PujaRoom:'puja',DeckPool:'deck-pool',Bedroom1:'master-suite',
   Bedroom2:'junior-suite',Bed3Block:'bed3-gaming',Dressing:'baths-closets',
   WardrobeSouth:'baths-closets',WashroomSouth:'baths-closets',BathWardrobeEast:'baths-closets'};
 export function presetForCell(cellId:string):Preset{

@@ -22,15 +22,15 @@ type Sub='living'|'foyer'|'puja';
 /** subgroup transform into apartmentRoot local (x=bx, z=-by): pos=(ox,0,oz), uniform s.
  *  living: fit Drawing inner bx6.80..14.28, centred by7.22 (raw v5 scale1.2 overflowed).
  *  foyer: door centre anchored bx9.825/by0.45 in widened 1.79m south gap.
- *  puja: centred in KitchenBlock east niche bx5.85..8.02/by0.52..2.28. */
+ *  puja: NE room bx5.85..8.02/by2.3..4.1, walled from kitchen/utility, entry from Drawing (north) only. */
 const XFORM:Record<Sub,{s:number;ox:number;oz:number}>={ 
   living:{s:1.02,ox:6.79,oz:-1.15},
   foyer:{s:0.96,ox:6.009,oz:-0.431},
-  puja:{s:0.82,ox:6.131,oz:-0.471}};
+  puja:{s:0.82,ox:6.131,oz:-2.20}};
 const TARGET:Record<Sub,{bx:[number,number];by:[number,number]}>={
   living:{bx:[6.8,14.28],by:[4.22,10.22]},
   foyer:{bx:[8.2,11.32],by:[0.3,4.1]},
-  puja:{bx:[5.85,8.02],by:[0.45,2.4]}};
+  puja:{bx:[5.85,8.02],by:[2.3,4.1]}};
 const TALL=/MarbleSlab|SlatBacking|SlatBrass|Jaali|Backlight|Frame_|Reveal_|Architrave|Jamb|Header|Mirror|Corner_Ring|Carcass|Shutter|Cornice|Cabinet|Wardrobe|Closet|Medallion/i;
 const DOOR_CENTRE_X=3.975;
 

@@ -21,7 +21,7 @@ export const MOODS:Record<Mood,MoodSpec>={
     points:[3.6,4.3,4.1,3.8,3.3,3.1],jaali:1.55,led:1.8,pool:2.2,gtao:.7,bloom:.18,bloomThreshold:1.18,bloomRadius:.42}};
 // world coords: apartment centred origin (Blender x-10, -(y-6.9))
 const POINT_DEFS:[string,number,[number,number,number],number][]=[
-  ['Foyer',0xffcf8a,[-0.2,1.6,4.4],5.5],['Puja',0xffbe6b,[-2.2,1.4,4.6],4],
+  ['Foyer',0xffcf8a,[-0.2,1.6,4.4],5.5],['Puja',0xffbe6b,[-3.0,1.4,3.7],4],
   ['LivingCove',0xffdfb0,[0.3,1.8,-0.5],10],['KitchenIsland',0xffe3ba,[-5.9,1.7,4.6],7],
   ['GamingRGB',0x8866ff,[-4.2,1.3,-2.6],4.5],['PoolGlow',0x45d2f2,[1.9,0.7,-5.4],5.5]];
 export class LightingRig{

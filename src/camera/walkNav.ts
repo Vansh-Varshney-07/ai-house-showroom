@@ -3,9 +3,9 @@ import {CELLS,blenderToWorld} from './worldCoords';
 import {OPENINGS} from './walkController';
 export interface StandingSpot{id:string;label:string;bx:number;by:number;pos:THREE.Vector3}
 const SPOT_DEFS:[string,string,number,number][]=[
- ['foyer','Foyer',9.8,2.2],['puja','Puja',7.4,2.2],['living','Living',8.6,9.2],
+ ['foyer','Foyer',9.8,2.2],['puja','Puja',7.0,3.15],['living','Living',8.6,9.2],
  ['dining','Dining',13.4,8.9],['deck','Deck',10.5,11.0],['kitchen','Kitchen',4.6,2.2],
- ['pantry','Pantry',1.2,2.2],['utility','Utility',6.2,3.5],['master','Master Bed',16.8,8.8],
+ ['pantry','Pantry',1.2,2.2],['utility','Utility',6.6,1.4],['master','Master Bed',16.8,8.8],
  ['master-bath','Master Bath',17.2,5.5],['junior','Junior Bed',16.8,2.3],
  ['room1','Room 1 Dressing',12.05,3.2],['room2','Room 2 Closet',13.6,3.2],
  ['room3','Room 3 Bath',13.4,1.15],['bed3','Bed 3',3.2,8.8],['gaming','Gaming Room',5.6,7.6],

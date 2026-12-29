@@ -24,3 +24,5 @@ supported.
 - Phone/Quest HTTPS: npm run build && node scripts/serve-https.mjs  (https://<LAN-IP>:8443)
 Bugs fixed this pass: L reassigned lamps (Shift+L loop), pending lightmaps
 fetch nothing, appliance doors without interiors locked closed.
+
+Layout correction 2026-12-29: Kitchen and Puja separate rooms, solid walls, no connection. Puja NE bx5.85-8.2 by2.3-4.1, only entry from Drawing doorway by4.1 bx6.9-7.9; not entrance, not kitchen. Utility SE.

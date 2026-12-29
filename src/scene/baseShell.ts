@@ -12,7 +12,7 @@ const CELLS:[string,number,number,number,number,number][]=[
 ['DeckPool',6.7,10.35,14.4,13.75,0x9e8061],['Drawing',6.7,4.1,14.4,10.35,0xdfd7ca],
 ['BalconyEastBed1',19.2,6.95,20,13.6,0x598c52],['BalconyNorthBed1',14.4,10.7,19.2,13.6,0x598c52],
 ['Bedroom1',14.4,6.95,19.2,10.7,0xc8b49b],['BathWardrobeEast',14.4,4.1,20,6.95,0xcfc6b8],
-['KitchenBlock',0,0.45,8.2,4.1,0xb89c84],['EntranceFoyer',8.2,0.45,11.3,4.1,0xdfd7ca],
+['KitchenBlock',0,0.45,5.85,4.1,0xb89c84],['KitchenUtility',5.85,0.45,8.2,2.3,0xb89c84],['PujaRoom',5.85,2.3,8.2,4.1,0xdfd7ca],['EntranceFoyer',8.2,0.45,11.3,4.1,0xdfd7ca],
 ['Dressing',11.3,2.3,12.85,4.1,0xd9cfc0],['WardrobeSouth',12.85,2.3,14.4,4.1,0xd9cfc0],
 ['PassageSouth',11.3,0.45,12.4,2.3,0xc7c2b8],['WashroomSouth',12.4,0,14.4,2.3,0xcfc6b8],
 ['Bedroom2',14.4,0.45,19.2,4.1,0xc8b49b],['BalconyEastBed2',19.2,0.45,20,4.1,0x598c52]];
@@ -73,7 +73,7 @@ export function buildBaseShell(){
   const seen=new Set<string>();
   // doorway gaps (Part 4 walk): [axis,coord,from,to] Blender m, mirrors walkController
   const OPENINGS:[string,number,number,number][]=[
-   ['y',4.1,8.8,10.9],['x',8.2,2.7,3.8],['y',4.1,1.8,3.0],['y',6.9,1.8,3.0],
+   ['y',4.1,8.8,10.9],['x',8.2,1.0,2.0],['y',4.1,6.9,7.9],['x',5.85,1.0,2.0],['y',4.1,1.8,3.0],['y',6.9,1.8,3.0],['x',3.6,5.0,6.0],
    ['x',6.7,7.4,8.6],['y',10.35,8.4,12.6],['x',14.4,7.7,8.9],['x',14.4,4.9,6.0],
    ['y',4.1,15.4,16.6],['y',4.1,11.7,12.3],['y',2.3,11.6,12.3],['x',12.85,2.9,3.6],
    ['x',14.4,2.6,3.5],['y',10.65,2.4,3.6],['y',10.7,15.8,17.2],['x',19.2,8.2,9.2],
@@ -150,8 +150,8 @@ export function buildBaseShell(){
   // Kitchen: island+stools, counters, pantry
   box(root,'KitchenIsland',4.1,2.25,0,2.7,1.05,0.92,MARBLE);
   for(let i=0;i<4;i++)cyl(root,'IslandStool',3.15+i*0.65,1.45,0,0.27,0.65,CREAM);
-  box(root,'KitchenCounters',4.1,3.8,0,5.6,0.65,0.92,WALNUT); box(root,'ApplianceTower',7.55,3.55,0,0.9,0.9,1,WALNUT);
-  box(root,'PantryShelving',0.55,2.3,0,0.7,3.0,1,WALNUT); box(proxyPuja,'BreakfastTable',6.9,1.35,0,1.2,0.8,0.72,MARBLE); // in puja niche; hidden Part7
+  box(root,'KitchenCounters',3.5,3.8,0,4.4,0.65,0.92,WALNUT); box(root,'ApplianceTower',7.55,1.7,0,0.9,0.9,1,WALNUT); // utility SE, clear of Puja
+  box(root,'PantryShelving',0.55,2.3,0,0.7,3.0,1,WALNUT); box(root,'BreakfastTable',6.9,1.35,0,1.2,0.8,0.72,MARBLE); proxyPuja.position.z-=1.85; // Puja NE, entry from Drawing only
   // Deck/pool
   box(root,'PoolCoping',11.9,12.35,0,3.9,2.15,0.06,getMaterial('travertineCoping'));
   box(root,'PoolTileBed',11.9,12.35,0.06,3.6,1.9,0.12,POOLTILE);
@@ -189,11 +189,11 @@ export function buildBaseShell(){
   // ---- Part 8.5 dressing / layout fixes (part85_* kept through GLB swaps) ----
   const p85=new THREE.Group();p85.name='part85_dressing';root.add(p85);
   // Puja niche honed marble inlay + brass border (empty puja above it)
-  box(p85,'part85_puja_inlay',6.935,1.4,0.004,2.17,1.76,0.012,getMaterial('travertineFloor'));
-  box(p85,'part85_puja_border',6.935,0.53,0.012,2.17,0.035,0.012,BRASS);
-  box(p85,'part85_puja_border',6.935,2.27,0.012,2.17,0.035,0.012,BRASS);
-  box(p85,'part85_puja_border',5.86,1.4,0.012,0.035,1.76,0.012,BRASS);
-  box(p85,'part85_puja_border',8.01,1.4,0.012,0.035,1.76,0.012,BRASS);
+  box(p85,'part85_puja_inlay',6.935,3.25,0.004,2.17,1.76,0.012,getMaterial('travertineFloor'));
+  box(p85,'part85_puja_border',6.935,2.38,0.012,2.17,0.035,0.012,BRASS);
+  box(p85,'part85_puja_border',6.935,4.05,0.012,2.17,0.035,0.012,BRASS);
+  box(p85,'part85_puja_border',5.86,3.25,0.012,0.035,1.76,0.012,BRASS);
+  box(p85,'part85_puja_border',8.01,3.25,0.012,0.035,1.76,0.012,BRASS);
   // Pantry bay divider (west strip) with doorway gap y2.15..3.05
   box(p85,'Wall',1.68,1.3,0,0.09,1.7,1,WALL);box(p85,'WallCap',1.68,1.3,1,0.11,1.72,0.035,CAP);
   box(p85,'Wall',1.68,3.57,0,0.09,1.05,1,WALL);box(p85,'WallCap',1.68,3.57,1,0.11,1.07,0.035,CAP);
