@@ -23,7 +23,10 @@ for (const rel of ['public/draco/draco_decoder.js', 'public/draco/draco_wasm_wra
                    // large src files excluded from inline deploy payload (argv limit)
                    'src/scene/baseShell.ts', 'src/materials/proceduralTextures.ts',
                    'src/materials/materialLibrary.ts','src/scene/foliageFactory.ts',
-                   'src/materials/randomness.ts']) {
+                   'src/materials/randomness.ts','src/assets/heroSwap.ts','src/assets/zoneSwap.ts',
+                   'src/camera/walkController.ts','src/main.ts','src/scene/lightingRig.ts',
+                   'src/materials/upgradeLoadedMaterials.ts','src/materials/floorMaterials.ts',
+                   'src/camera/cameraRig.ts','src/ui/hud.ts','src/scene/postFX.ts']) {
   if (!existsSync(rel)) {
     const res = await fetch(RAW_ROOT + rel);
     if (!res.ok) throw new Error(`fetch ${rel}: ${res.status}`);

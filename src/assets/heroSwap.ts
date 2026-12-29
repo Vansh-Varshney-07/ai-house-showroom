@@ -71,7 +71,7 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
     setLoaderProgress(97);
     upgradeLoadedMaterials(scene);scene.updateMatrixWorld(true);
     // --- classify + bucket ---
-    const buckets=new Map<string,{sub:Sub;tall:boolean;mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>();
+    const buckets=new Map<string,{sub:Sub;tall:boolean;region:string;mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>();
     const leafGeos:{L:Map<string,{mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>;
                     R:Map<string,{mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>}
       ={L:new Map(),R:new Map()};
@@ -96,8 +96,10 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
         if(!leafGeos[side].has(key))leafGeos[side].set(key,{mat:mats[0],geos:[],names:[]});
         const e=leafGeos[side].get(key)!;e.geos.push(normalizeGeo(o));e.names.push(o.name);return;}
       const tall=TALL.test(o.name);
-      const key=`${sub}|${tall?'tall':'static'}|${mats[0].uuid}`;
-      if(!buckets.has(key))buckets.set(key,{sub,tall,mat:mats[0],geos:[],names:[]});
+      // Part 8.5b: dining pushed NE wall, sofa SW -> clear sofa-dining walkway
+      const region=sub==='living'?(c.x>=5.0?'dining':c.x>=0.8?'sofa':'tv'):'';
+      const key=`${sub}|${region}|${tall?'tall':'static'}|${mats[0].uuid}`;
+      if(!buckets.has(key))buckets.set(key,{sub,tall,region,mat:mats[0],geos:[],names:[]});
       const e=buckets.get(key)!;e.geos.push(normalizeGeo(o));e.names.push(o.name);});
     // --- build subgroup groups ---
     const groups:Record<Sub,THREE.Group>={living:new THREE.Group(),foyer:new THREE.Group(),puja:new THREE.Group()};
@@ -114,6 +116,8 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
       m.name=`hero_${e.sub}_${e.tall?'tall_':''}${e.mat.name}`;
       const pol=shadowPolicy(e.names.join(' '),e.mat);
       m.castShadow=pol.cast;m.receiveShadow=pol.receive;
+      if(e.region==='dining')m.position.set(0.22,0,-0.35); // NE wall-attached
+      if(e.region==='sofa')m.position.set(-0.18,0,0.15); // SW, opens walkway
       if(e.tall){const tg=new THREE.Group();tg.name=m.name+'_group';tg.add(m);
         groups[e.sub].add(tg);tallGroups.push(tg);}
       else groups[e.sub].add(m);

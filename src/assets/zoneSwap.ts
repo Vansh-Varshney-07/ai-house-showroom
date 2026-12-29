@@ -17,9 +17,9 @@ import type {CutawayController} from '../interaction/cutawayController';
  *  only after each pack loads (fallback = proxies remain). */
 interface PackDef{id:string;s:number;ox:number;oz:number;oy?:number;cells:string[]}
 const PACKS:PackDef[]=[ // Part 8.5: deck first, streams parallel with hero
- {id:'deck-pool',s:0.323,ox:7.966,oz:-10.351,oy:-0.09,cells:['DeckPool']},
+ {id:'deck-pool',s:0.323,ox:7.35,oz:-10.351,oy:-0.09,cells:['DeckPool']}, // pergola west-wall attached
  {id:'kitchen-pantry',s:0.64,ox:0.05,oz:-0.5,cells:['KitchenBlock']},
- {id:'bed1-upper',s:0.78,ox:14.61,oz:-4.57,cells:['Bedroom1','BathWardrobeEast']},
+ {id:'bed1-upper',s:0.78,ox:14.45,oz:-4.57,cells:['Bedroom1','BathWardrobeEast']}, // west-wall flush
  {id:'bed2-lower',s:0.72,ox:16.45,oz:-2.3,cells:['Bedroom2']},
  {id:'rooms-123',s:1.08,ox:12.85,oz:-2.05,cells:['Dressing','WardrobeSouth','WashroomSouth']},
  {id:'bed3-gaming',s:0.78,ox:0.05,oz:-6.95,cells:['Bed3Block']}];
