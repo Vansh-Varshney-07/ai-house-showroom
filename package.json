@@ -10,7 +10,7 @@
   "name": "ai-house-showroom",
   "private": true,
   "scripts": {
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/unpack-models.mjs && tsc --noEmit && vite build",
     "dev": "vite",
     "preview": "vite preview",
     "export:models": "blender -b --python tools/blender/export_showroom_glb.py -- --pack all --items-dir ../items --out-dir public/models && node scripts/generate-model-manifest.mjs",
