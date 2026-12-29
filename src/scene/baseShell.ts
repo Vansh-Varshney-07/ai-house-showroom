@@ -210,6 +210,19 @@ export function buildBaseShell(){
   box(p85,'part85_bench_seat',5.0,5.35,0.34,1.65,0.52,0.16,CREAM);
   box(p85,'part85_bench_base',5.0,5.35,0.06,1.45,0.4,0.28,WALNUT);
   box(p85,'part85_gallery_rug',5.15,5.5,0.006,2.5,1.7,0.018,RUGM);
+  // Final polish DrawingWest gallery vestibule: console + art on south wall
+  box(p85,'part85_dw_console',5.15,4.38,0.4,1.9,0.34,0.1,WALNUT);
+  box(p85,'part85_dw_art_frame',5.15,4.17,0.58,1.25,0.05,0.52,BRASS);
+  box(p85,'part85_dw_art_canvas',5.15,4.21,0.62,1.12,0.03,0.42,TAUPE);
+  cyl(p85,'part85_dw_vase',4.55,4.38,0.5,0.08,0.28,WHITE);
+  // Contact shadow ellipses (ground hero furniture until lightmaps land)
+  const contact=(x:number,y:number,w:number,d:number)=>{
+    const m=new THREE.Mesh(new THREE.CircleGeometry(0.5,36),
+      new THREE.MeshBasicMaterial({color:0x1a120c,transparent:true,opacity:0.17,depthWrite:false}));
+    m.name='part85_contact_shadow';m.rotation.x=-Math.PI/2;
+    m.position.set(x,0.012,-y);m.scale.set(w,d,1);m.receiveShadow=false;p85.add(m);};
+  contact(9.2,7.3,3.6,2.4);contact(12.6,7.6,2.4,3.2);contact(4.1,2.25,3.1,1.5);
+  contact(16.9,8.9,2.6,3.0);contact(16.9,2.45,2.6,3.0);contact(3.1,8.85,3.0,2.6);
   // TV media wall rear: clean plaster face toward DrawingWest
   box(p85,'part85_tv_back',6.76,7.2,0,0.07,3.6,1.85,WALL);
   // Glass handrail caps (deck rail + sliding glass top edge)

@@ -13,7 +13,7 @@ export const MOODS:Record<Mood,MoodSpec>={
     hemiSky:0xdce9f5,hemiGround:0x9c8c78,hemiI:.48,rimColor:0xe8f1fa,rimI:.35,rimPos:[14,11,-14],
     points:[.3,.6,0,.3,.2,.2],jaali:.25,led:.15,pool:.15,gtao:.52,bloom:0,bloomThreshold:1.45,bloomRadius:.35},
   GOLDEN:{voidInner:'#2c4359',voidOuter:'#1a2a3b',exposure:.88,env:.46,sunColor:0xffc174,sunI:2.25,sunPos:[-20,9.5,11], // Part8.5 golden contrast
-    hemiSky:0xc8d8eb,hemiGround:0x70563c,hemiI:.30,rimColor:0xd4e2f2,rimI:.35,rimPos:[14,10,-14],
+    hemiSky:0xffdcb3,hemiGround:0x735c45,hemiI:.34,rimColor:0xd4e2f2,rimI:.35,rimPos:[14,10,-14],
     points:[1.0,1.4,.8,1.0,.8,.7],jaali:.75,led:.85,pool:.9,gtao:.62,bloom:.04,bloomThreshold:1.45,bloomRadius:.35},
   NIGHT:{voidInner:'#162230',voidOuter:'#090e15',exposure:.86,env:.24,sunColor:0x729ad0,sunI:.42,sunPos:[-12,16,-10],
     hemiSky:0x2c4159,hemiGround:0x221912,hemiI:.24,rimColor:0x4c6b94,rimI:.32,rimPos:[14,11,-12],
@@ -35,7 +35,7 @@ export class LightingRig{
     this.sun.shadow.mapSize.set(2048,2048); // Part8.5 spec 2048 (4096 stalls software GL)
     Object.assign(this.sun.shadow.camera,{left:-14,right:14,top:11,bottom:-11,near:4,far:48});
     this.sun.shadow.bias=-.00025;this.sun.shadow.normalBias=.02;this.sun.shadow.radius=1.6;
-    this.hemi=new THREE.HemisphereLight(0xc8d8eb,0x70563c,.30);
+    this.hemi=new THREE.HemisphereLight(0xffdcb3,0x735c45,.34);
     this.rim=new THREE.DirectionalLight(0xd4e2f2,.35);
     scene.add(this.sun,this.hemi,this.rim);
     for(const[name,color,pos,dist]of POINT_DEFS){

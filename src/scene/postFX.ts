@@ -36,7 +36,7 @@ export class PostFX{
     this.renderPass=new RenderPass(scene,camera);this.composer.addPass(this.renderPass);
     this.gtao=new GTAOPass(scene,camera,Math.floor(w*.75),Math.floor(h*.75));
     this.gtao.output=GTAOPass.OUTPUT.Default;this.gtao.blendIntensity=MOODS.GOLDEN.gtao*0.75;
-    this.gtao.updateGtaoMaterial({radius:.42,distanceExponent:1.4,thickness:1.2,scale:1,samples:12});
+    this.gtao.updateGtaoMaterial({radius:.42,distanceExponent:1.5,thickness:1.4,scale:1,samples:12});
     this.gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:8});
     this.composer.addPass(this.gtao);
     this.bloom=new UnrealBloomPass(new THREE.Vector2(w/2,h/2),MOODS.GOLDEN.bloom,MOODS.GOLDEN.bloomRadius,MOODS.GOLDEN.bloomThreshold);

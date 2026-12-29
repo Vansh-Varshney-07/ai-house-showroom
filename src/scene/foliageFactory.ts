@@ -33,7 +33,7 @@ function sprigTexture(palm=false){
   tex.anisotropy=4;return tex;}
 function leafMaterial(palm=false){
   const m=new THREE.MeshStandardMaterial({map:sprigTexture(palm),
-    alphaTest:.42,side:THREE.DoubleSide,roughness:.76,envMapIntensity:.26});
+    alphaTest:.42,side:THREE.DoubleSide,roughness:0.55,envMapIntensity:.26});
   m.onBeforeCompile=sh=>{sh.uniforms.uWind=windUniform;
     sh.vertexShader='uniform float uWind;\n'+sh.vertexShader.replace(
       '#include <begin_vertex>',
@@ -49,20 +49,20 @@ interface PlantSpec{kind:'olive'|'palm'|'hedge';x:number;y:number;s?:number;rot?
 // Blender coords (x, y); group children use x, z=-y like baseShell
 const PLANTS:PlantSpec[]=[
   // BalconyNorthWest garden
-  {kind:'olive',x:1.25,y:12.35,s:1.15},{kind:'palm',x:3.35,y:12.85,s:1.0},
-  {kind:'olive',x:5.65,y:12.3,s:1.05},{kind:'hedge',x:3.35,y:13.32,len:5.6},
+  {kind:'olive',x:1.25,y:12.35,s:0.84},{kind:'palm',x:3.35,y:12.85,s:0.73},
+  {kind:'olive',x:5.65,y:12.3,s:0.77},{kind:'hedge',x:3.35,y:13.32,len:5.6},
   {kind:'hedge',x:0.35,y:12.1,len:2.2,rot:Math.PI/2},
   // BalconyNorthBed1 + east strips
-  {kind:'olive',x:15.45,y:12.35,s:1.05},{kind:'palm',x:18.35,y:12.6,s:.95},
+  {kind:'olive',x:15.45,y:12.35,s:0.77},{kind:'palm',x:18.35,y:12.6,s:0.69},
   {kind:'hedge',x:16.8,y:13.32,len:4.2},
-  {kind:'palm',x:19.58,y:12.4,s:.8},{kind:'hedge',x:19.6,y:9.6,len:2.6,rot:Math.PI/2},
-  {kind:'olive',x:19.58,y:7.45,s:.75},
-  {kind:'hedge',x:19.6,y:2.3,len:2.8,rot:Math.PI/2},{kind:'palm',x:19.58,y:3.65,s:.8},
+  {kind:'palm',x:19.58,y:12.4,s:0.58},{kind:'hedge',x:19.6,y:9.6,len:2.6,rot:Math.PI/2},
+  {kind:'olive',x:19.58,y:7.45,s:0.55},
+  {kind:'hedge',x:19.6,y:2.3,len:2.8,rot:Math.PI/2},{kind:'palm',x:19.58,y:3.65,s:0.58},
   // DeckPool corners/troughs (clear of pool + loungers)
-  {kind:'olive',x:7.25,y:13.25,s:.95},{kind:'palm',x:13.95,y:13.25,s:.9},
+  {kind:'olive',x:7.25,y:13.25,s:0.69},{kind:'palm',x:13.95,y:13.25,s:0.66},
   {kind:'hedge',x:10.6,y:13.42,len:4.6},
   // DrawingWest gallery olive + PassageWest accent
-  {kind:'olive',x:6.15,y:6.35,s:.85},{kind:'palm',x:0.55,y:6.45,s:.8}];
+  {kind:'olive',x:6.15,y:6.35,s:0.62},{kind:'palm',x:0.55,y:6.45,s:0.58}];
 export function buildOrganicFoliage(){
   const g=new THREE.Group();g.name='part85_organic_foliage';
   let seed=12345;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
@@ -90,7 +90,7 @@ export function buildOrganicFoliage(){
       dummy.position.set(cx+rr*Math.sin(ph)*Math.cos(th),
         cy+rr*Math.cos(ph)*0.78,cz+rr*Math.sin(ph)*Math.sin(th));
       dummy.rotation.set(rnd()*Math.PI,rnd()*Math.PI,rnd()*Math.PI);
-      const s=(palm?0.85:0.42)+rnd()*0.3;dummy.scale.set(s,s,s);
+      const s=(palm?0.58:0.28)+rnd()*0.2; // final polish canopy x0.62dummy.scale.set(s,s,s);
       dummy.updateMatrix();
       (palm?palmMats:leafMats).push(dummy.matrix.clone());}};
   for(const p of PLANTS){
@@ -102,9 +102,9 @@ export function buildOrganicFoliage(){
       const n=Math.floor(len*17);
       for(let i=0;i<n;i++){const t=(i/(n-1)-0.5)*(len-0.25);
         const lx=p.x+Math.cos(rot)*t,lz=z-Math.sin(rot)*t;
-        dummy.position.set(lx+(rnd()-.5)*.16,0.52+rnd()*0.22,lz+(rnd()-.5)*.2);
+        dummy.position.set(lx+(rnd()-.5)*.16,0.48+rnd()*0.18,lz+(rnd()-.5)*.2);
         dummy.rotation.set(rnd()*Math.PI,rnd()*Math.PI,rnd()*Math.PI);
-        const sc=0.3+rnd()*0.22;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
+        const sc=0.24+rnd()*0.16;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
         leafMats.push(dummy.matrix.clone());}
       continue;}
     const terra=p.kind==='olive'&&rnd()>.5;
@@ -122,22 +122,22 @@ export function buildOrganicFoliage(){
       const tops:[number,number,number][]=[];
       const limbs=3+Math.floor(rnd()*3);
       for(let i=0;i<limbs;i++){const a=(i/limbs)*Math.PI*2+rnd();
-        const lean=0.28+rnd()*0.3,h=(1.05+rnd()*0.45)*s;
+        const lean=0.22+rnd()*0.22,h=(0.82+rnd()*0.32)*s;
         const tx=p.x+Math.cos(a)*lean*s,tz=z+Math.sin(a)*lean*s;
         branch(p.x,0.5*s,z,Math.cos(a)*lean*s*0.5,h*0.55,Math.sin(a)*lean*s*0.5,0.05*s);
         branch(p.x+Math.cos(a)*lean*s*0.5,0.5*s+h*0.55,z+Math.sin(a)*lean*s*0.5,
           Math.cos(a)*lean*s*0.5,h*0.45,Math.sin(a)*lean*s*0.5,0.032*s);
         tops.push([tx,0.5*s+h,tz]);}
-      for(const[tx,ty,tz]of tops)leafCluster(tx,ty+0.18*s,tz,0.52*s,20);
-      leafCluster(p.x,1.85*s,z,0.62*s,30);
+      for(const[tx,ty,tz]of tops)leafCluster(tx,ty+0.14*s,tz,0.33*s,24);
+      leafCluster(p.x,1.48*s,z,0.4*s,36); // olive total ~1.6-2.0m
     }else{ // palm: short trunk + arching fronds
-      branch(p.x,0.5*s,z,0.08*s,0.75*s,0.04*s,0.055*s);
+      branch(p.x,0.5*s,z,0.06*s,0.58*s,0.03*s,0.05*s);
       for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2+rnd()*0.4;
-        dummy.position.set(p.x+Math.cos(a)*0.42*s,1.55*s,z+Math.sin(a)*0.42*s);
+        dummy.position.set(p.x+Math.cos(a)*0.3*s,1.28*s,z+Math.sin(a)*0.3*s);
         dummy.rotation.set(Math.sin(a)*0.85,a,Math.cos(a)*0.85);
-        const sc=1.05*s;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
+        const sc=0.72*s; // palm total ~1.35-1.65mdummy.scale.set(sc,sc,sc);dummy.updateMatrix();
         palmMats.push(dummy.matrix.clone());}
-      leafCluster(p.x,1.35*s,z,0.4*s,14,true);
+      leafCluster(p.x,1.12*s,z,0.27*s,16,true);
     }
   }
   const merged=(geos:THREE.BufferGeometry[],mat:THREE.Material,name:string)=>{

@@ -11,7 +11,8 @@ type Mat=THREE.MeshStandardMaterial|THREE.MeshPhysicalMaterial;
 const registry=new Map<MaterialKey,Mat>(); const baseEnv=new Map<THREE.Material,number>();
 let moodEnvScale=1,orthoEnvTarget=1,orthoEnvFactor=1;
 function applyEnv(){baseEnv.forEach((base,m)=>{
-  (m as THREE.MeshStandardMaterial).envMapIntensity=base*moodEnvScale*orthoEnvFactor;});}
+  const extra=m.name==='poolWater'&&orthoEnvFactor<1?0.625:1; // ortho pool env x0.45 total
+  (m as THREE.MeshStandardMaterial).envMapIntensity=base*moodEnvScale*orthoEnvFactor*extra;});}
 /** Register non-registry materials (floor cache) for mood/ortho env scaling. */
 export function registerEnvMaterial(m:THREE.Material){
   if(!baseEnv.has(m))baseEnv.set(m,(m as THREE.MeshStandardMaterial).envMapIntensity??1);
@@ -51,7 +52,7 @@ function buildAll(){
   reg('walnutFlute',std({color:0x5f4432,normalMap:walnut.normalMap,normalScale:new THREE.Vector2(.9,.9),roughness:.52,envMapIntensity:.45}));
   reg('deckTeak',std({color:0xffffff,map:PT.deckTeakPlank().map,roughnessMap:PT.deckTeakPlank().roughnessMap,
     normalMap:PT.deckTeakPlank().normalMap,normalScale:new THREE.Vector2(.65,.65),roughness:.64,envMapIntensity:.38}));
-  reg('marbleLight',phys({color:0xdfd8cb,map:marble.map,roughnessMap:marble.roughnessMap,normalMap:marble.normalMap,
+  reg('marbleLight',phys({color:0xede5d6,map:marble.map,roughnessMap:marble.roughnessMap,normalMap:marble.normalMap,
     normalScale:new THREE.Vector2(.12,.12),roughness:.22,metalness:.02,clearcoat:.30,clearcoatRoughness:.14,envMapIntensity:.60}));
   reg('marbleWhite',phys({color:0xf5efe4,map:marble.map,normalMap:marble.normalMap,normalScale:new THREE.Vector2(.1,.1),
     roughness:.16,metalness:.02,clearcoat:.45,clearcoatRoughness:.1,envMapIntensity:.65}));
@@ -73,8 +74,8 @@ function buildAll(){
   reg('poolTile',std({color:0xffffff,map:mosaic.map,roughnessMap:mosaic.roughnessMap,normalMap:mosaic.normalMap,
     normalScale:new THREE.Vector2(.4,.4),roughness:.26,metalness:.04,envMapIntensity:.4}));
   const water=PT.waterNormalSet();
-  reg('poolWater',phys({color:0x1f8fa8,normalMap:water.normalMap,normalScale:new THREE.Vector2(.28,.28),roughness:.06,
-    transparent:true,opacity:.44,depthWrite:false,clearcoat:.72,clearcoatRoughness:.06,envMapIntensity:.85})); // Part8.5 clarity
+  reg('poolWater',phys({color:0x0f7d99,normalMap:water.normalMap,normalScale:new THREE.Vector2(.28,.28),roughness:.18,
+    transparent:true,opacity:.62,depthWrite:false,clearcoat:.3,clearcoatRoughness:.18,envMapIntensity:.25})); // Part8.5 clarity
   reg('foliage',std({color:0x3b6f35,roughness:.86,envMapIntensity:.3}));
   reg('foliageBright',std({color:0x4d7d38,roughness:.72,envMapIntensity:.3}));
   reg('planterCharcoal',std({color:0x4c4a48,roughness:.9,envMapIntensity:.3}));
@@ -82,8 +83,8 @@ function buildAll(){
   reg('wallPlaster',std({color:0xdcd4c6,map:plaster.map,normalMap:plaster.normalMap,normalScale:new THREE.Vector2(.2,.2),roughness:.90,envMapIntensity:.22})); // lime-plaster micro-grain
   reg('wallCap',std({color:0x342c24,roughness:.55,metalness:.25,envMapIntensity:.4}));
   const jaali=PT.jaaliBacklit();
-  reg('jaaliBacklit',std({color:0xd8b26b,map:jaali.map,emissive:0xffb85c,emissiveMap:jaali.map,emissiveIntensity:.75,
-    roughness:.52,metalness:.55,envMapIntensity:.8}));
+  reg('jaaliBacklit',std({color:0x8a6a34,map:jaali.map,normalMap:jaali.normalMap,normalScale:new THREE.Vector2(.7,.7),emissive:0xffcb82,emissiveMap:jaali.map,emissiveIntensity:.75,
+    roughness:.42,metalness:.7,envMapIntensity:.8}));
   reg('tvScreen',phys({color:0x0c1118,roughness:.08,metalness:.12,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.9}));
   reg('ledWarm',std({color:0xffd096,emissive:0xffb969,emissiveIntensity:.85,roughness:.4,envMapIntensity:0}));
   reg('poolLight',std({color:0xbaf2ff,emissive:0x59d9ff,emissiveIntensity:.9,roughness:.2,envMapIntensity:0}));
@@ -115,7 +116,7 @@ export function tickPoolWater(dt:number){
 /** Part 5 concept palettes: live colour swaps on singleton materials (no downloads). */
 export type ConceptId='c1'|'c2'|'c3';
 const CONCEPT_COLORS:Record<ConceptId,Partial<Record<MaterialKey,number>>>={
-  c2:{marbleLight:0xdfd8cb,marbleWhite:0xf5efe4,boucleIvory:0xdad1c2,boucleSeat:0xd8cdb8,
+  c2:{marbleLight:0xede5d6,marbleWhite:0xf5efe4,boucleIvory:0xdad1c2,boucleSeat:0xd8cdb8,
     boucleTaupe:0xb5a894,walnutDark:0xf0e2d0,walnutFlute:0x5f4432,brassBrushed:0xd4b16e,
     brassAntique:0xbe995b,wallPlaster:0xdcd4c6,wovenRug:0xffffff,cognacAccent:0x9e6540,
     whiteCeramic:0xd8d0bf,deckTeak:0xffffff},

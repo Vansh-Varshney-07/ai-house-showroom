@@ -14,7 +14,7 @@ const FILES = [
   ['rooms-123.glb', 'public/models/'],
   ['bed3-gaming.glb', 'public/models/'],
   ['draco_decoder.wasm', 'public/draco/'],
-  ...['top-down','foyer','living-dining','deck-pool','master-suite','junior-suite','kitchen']
+  ...['isometric','top-down','foyer','living-dining','deck-pool','master-suite','junior-suite','kitchen']
     .map(n=>[`render-${n}.jpg`,'public/renders/',`${n}.jpg`]),
   ['og-cover.jpg','public/'],
 ];

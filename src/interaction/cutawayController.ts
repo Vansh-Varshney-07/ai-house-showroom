@@ -16,9 +16,9 @@ export class CutawayController{
   private heroTall:THREE.Object3D[]=[];
   private hideInCutaway:THREE.Object3D[]=[];
   private planes:Record<CapKind,THREE.Plane>={
-    hero:new THREE.Plane(new THREE.Vector3(0,-1,0),1.85),
-    tall:new THREE.Plane(new THREE.Vector3(0,-1,0),1.24),
-    door:new THREE.Plane(new THREE.Vector3(0,-1,0),1.35)};
+    hero:new THREE.Plane(new THREE.Vector3(0,-1,0),1.65),
+    tall:new THREE.Plane(new THREE.Vector3(0,-1,0),1.32),
+    door:new THREE.Plane(new THREE.Vector3(0,-1,0),1.32)};
   /** Tall hero feature panels: clipped to 1.85m focal cap in cutaway,
    *  full in 2.6m, hidden in Plan 0.12m. Furniture never scaled. */
   registerHeroTall(obj:THREE.Object3D){
@@ -36,7 +36,7 @@ export class CutawayController{
       const mats=Array.isArray(o.material)?o.material:[o.material];
       const cloned=mats.map(m=>{
         const c=(m as THREE.MeshStandardMaterial).clone();
-        c.clippingPlanes=[this.planes[kind]];c.clipShadows=true;
+        c.clippingPlanes=[this.planes[kind]];c.clipShadows=true;c.side=THREE.DoubleSide;
         registerConceptClone(m.name,c);return c;});
       o.material=Array.isArray(o.material)?cloned:cloned[0];});}
   constructor(root:THREE.Object3D){
@@ -63,8 +63,9 @@ export class CutawayController{
     for(const o of this.heroTall)o.visible=h>0.2;
     for(const o of this.hideInCutaway)o.visible=h>2;
     const full=h>2;
-    this.planes.hero.constant=full?99:1.85;
-    this.planes.tall.constant=full?99:h+0.04;
-    this.planes.door.constant=full?99:Math.max(h+0.15,0.16);
+    // Final polish: plan 0.16 / cutaway tall+door 1.32, hero focal 1.65 / full off
+    this.planes.hero.constant=full?99:h<0.2?0.16:1.65;
+    this.planes.tall.constant=full?99:h<0.2?0.16:1.32;
+    this.planes.door.constant=full?99:h<0.2?0.16:1.32;
   }
 }

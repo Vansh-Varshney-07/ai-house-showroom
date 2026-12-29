@@ -38,9 +38,9 @@ export function floorMaterial(cellId:string):THREE.Material{
   const hit=floorCache.get(cellId);if(hit)return hit;
   const spec=FLOOR_SPECS[cellId]??FLOOR_SPECS.Drawing,set=setFor(spec.generator);
   const marble=spec.generator==='marbleStatuarioTile';
-  const m=marble?new THREE.MeshPhysicalMaterial({color:0xdfd8cb,map:set.map,roughnessMap:set.roughnessMap,
+  const m=marble?new THREE.MeshPhysicalMaterial({color:0xe9e1d2,map:set.map,roughnessMap:set.roughnessMap,
       normalMap:set.normalMap,normalScale:new THREE.Vector2(.12,.12),roughness:spec.roughness,metalness:.02,
-      clearcoat:.30,clearcoatRoughness:.14,envMapIntensity:.60})
+      clearcoat:.18,clearcoatRoughness:.2,envMapIntensity:.35})
     :new THREE.MeshStandardMaterial({color:tint[spec.generator]??0xffffff,map:set.map,roughnessMap:set.roughnessMap,
       normalMap:set.normalMap,normalScale:new THREE.Vector2(.55,.55),roughness:spec.roughness,envMapIntensity:.35});
   m.name='FloorMat_'+cellId;
@@ -50,7 +50,7 @@ export function floorMaterial(cellId:string):THREE.Material{
   floorCache.set(cellId,m);registerEnvMaterial(m);return m;}
 /** Part 5 concept floor tints (c2 = Part 5 hotfix baseline). */
 const FLOOR_CONCEPT:Record<ConceptId,Record<string,number>>={
-  c2:{marbleStatuarioTile:0xdfd8cb,herringboneWalnut:0xffffff,walnutPlank:0xffffff,
+  c2:{marbleStatuarioTile:0xe9e1d2,herringboneWalnut:0xffffff,walnutPlank:0xffffff,
     walnutPlankWarm:0xe8c9a0,walnutPlankPale:0xf0ddba,deckTeakPlank:0xffffff,
     travertineStoneTile:0xffffff,travertineLight:0xe9e2d2,mossLawn:0xffffff},
   c1:{marbleStatuarioTile:0xd8c3a5,herringboneWalnut:0xf0d8ae,walnutPlank:0xf0d8ae,

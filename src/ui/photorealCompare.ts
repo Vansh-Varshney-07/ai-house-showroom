@@ -37,7 +37,7 @@ export class PhotorealCompare{
     root.style.cssText='position:fixed;inset:0;z-index:45;touch-action:none';
     const chips=this.entries.map(e=>
       `<button data-pr="${e.presetId}" class="${e.presetId===this.presetId?'active':''}" `+
-      `style="padding:5px 9px;font-size:11px">${e.label}${e.status==='ready'?'':' ·'}</button>`).join('');
+      `style="padding:5px 9px;font-size:11px">${e.label}${e.status==='ready'?' •':''}</button>`).join('');
     if(entry?.status==='ready'&&entry.url){
       root.innerHTML=
       `<img class="pr-img" src="${entry.url}" alt="Blender Cycles render — ${entry.label}" `+

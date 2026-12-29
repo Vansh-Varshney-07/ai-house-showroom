@@ -31,7 +31,7 @@ const TARGET:Record<Sub,{bx:[number,number];by:[number,number]}>={
   living:{bx:[6.8,14.28],by:[4.22,10.22]},
   foyer:{bx:[8.2,11.32],by:[0.3,4.1]},
   puja:{bx:[5.85,8.02],by:[0.45,2.4]}};
-const TALL=/MarbleSlab|SlatBacking|SlatBrass|Jaali|Backlight|Frame_|Reveal_|Architrave|Jamb|Header|Mirror|Corner_Ring/i;
+const TALL=/MarbleSlab|SlatBacking|SlatBrass|Jaali|Backlight|Frame_|Reveal_|Architrave|Jamb|Header|Mirror|Corner_Ring|Carcass|Shutter|Cornice|Cabinet|Wardrobe|Closet|Medallion/i;
 const DOOR_CENTRE_X=3.975;
 
 export interface HeroStats{loaded:boolean;status:string;meshCount:number;triangles:number;
@@ -79,7 +79,8 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
     let srcMeshes=0,srcTris=0;
     scene.traverse(o=>{
       if(!(o instanceof THREE.Mesh))return;
-      if(o.name==='SideTable_Foot')return; // Part 8.5 stray brass dome on floor
+      // Final polish: foyer planter pot/brass band/stems read as stray brass disc+rod in living view — removed
+      if(/^(Planter_Pot|Planter_BrassBand|Planter_Soil|Plant_Stem_|Plant_Leaf_)/.test(o.name))return;
       srcMeshes++;
       const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3());
       const by=-c.z,sub:Sub=by>=3.6?'living':c.x>=2.0?'foyer':'puja';
@@ -95,9 +96,10 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
         const key=mats[0].uuid;
         if(!leafGeos[side].has(key))leafGeos[side].set(key,{mat:mats[0],geos:[],names:[]});
         const e=leafGeos[side].get(key)!;e.geos.push(normalizeGeo(o));e.names.push(o.name);return;}
-      const tall=TALL.test(o.name);
+      const tall=TALL.test(o.name)&&(b.max.y-b.min.y)>0.55;
       // Part 8.5b: dining pushed NE wall, sofa SW -> clear sofa-dining walkway
-      const region=sub==='living'?(c.x>=5.0?'dining':c.x>=0.8?'sofa':'tv'):'';
+      // Final polish: SideTable_* parts share sofa offset (split offsets caused stray brass disc+stem)
+      const region=sub==='living'?(/^SideTable_/.test(o.name)?'sofa':c.x>=5.0?'dining':c.x>=0.8?'sofa':'tv'):'';
       const key=`${sub}|${region}|${tall?'tall':'static'}|${mats[0].uuid}`;
       if(!buckets.has(key))buckets.set(key,{sub,tall,region,mat:mats[0],geos:[],names:[]});
       const e=buckets.get(key)!;e.geos.push(normalizeGeo(o));e.names.push(o.name);});

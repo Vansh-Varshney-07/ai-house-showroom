@@ -21,7 +21,7 @@ export function createHud(cb:HudCallbacks={}):HudApi{
       <button data-light="DAY">☀ DAY</button><button data-light="GOLDEN" class="active">GOLDEN (ACTIVE)</button><button data-light="NIGHT">☾ NIGHT</button>
       <button id="curtains">DOORS: CLOSED</button>
       <button id="cutaway" title="Wall cutaway height">WALL 1.2m</button>
-      <select id="style"><option value="c2">CONCEPT 2: MODERN ITALIAN OPULENCE</option><option value="c1">CONCEPT 1: WARM TRAVERTINE MINIMAL</option><option value="c3">CONCEPT 3: MIDNIGHT NERO LUXE</option></select>
+      <select id="style" aria-label="Concept"><option value="c2" title="Concept 2: Modern Italian Opulence">CONCEPT 2: ITALIAN</option><option value="c1" title="Concept 1: Warm Travertine Minimal">CONCEPT 1: TRAVERTINE</option><option value="c3" title="Concept 3: Midnight Nero Luxe">CONCEPT 3: NERO</option></select>
       <button data-mode="WALK">WALK MODE (WASD)</button><button data-mode="ORBIT" class="active">ORBIT MODE</button>
       <button id="photoreal" title="Compare Blender Cycles render">PHOTOREAL (R)</button></div>`),
     el('<div class="card" id="toast" style="display:none"></div>'),

@@ -12,8 +12,8 @@ export const PRESETS:Preset[]=[
   target:new THREE.Vector3(0.8,0,0.02),pos:new THREE.Vector3(0.8,30,0.03)},
  {id:'isometric',label:'Isometric Cutaway',mode:'PERSP',fov:35,hud:true,
   pos:new THREE.Vector3(-6.8,17,26),target:new THREE.Vector3(0.8,0,-0.6)},
- P('foyer','Foyer Entrance',[9.75,2.25,0.7],[-0.35,3.8,5.2],40),
- P('puja','Puja Room',[6.95,1.45,0.7],[2.3,3.1,3.3],38), // Part7 hero puja niche centre
+ P('foyer','Foyer Entrance',[9.45,1.95,0.75],[0.55,3.5,4.9],40), // SE elevated, door+mirror+console clear of panel
+ P('puja','Puja Room',[6.95,1.45,0.7],[1.85,2.65,2.85],38), // Part7 hero puja niche centre
  P('living-dining','Grand Living & Dining',[10.55,7.1,0.6],[4.6,6.2,7.8],38),
  P('deck-pool','Deck & Pool',[10.55,12.05,0.3],[5.4,5.4,6.2],38),
  P('master-suite','Master Suite',[16.8,8.8,0.6],[-4.8,5.6,5.4],40),
@@ -24,7 +24,7 @@ export const PRESETS:Preset[]=[
  P('dining-detail','Dining Detail',[12.6,7.6,0.6],[3.6,4.6,5.6],38,false),
  P('master-bath','Master Bath',[17.2,5.5,0.5],[-3.8,5.4,5.2],40,false),
  P('pantry-utility','Pantry & Utility',[1.9,2.3,0.6],[4.6,5.2,5.0],40,false),
- P('baths-closets','Baths & Closets',[15.2,3.4,0.5],[-3.6,6.2,6.4],40,false),
+ P('baths-closets','Baths & Closets',[12.95,2.75,0.45],[-1.4,6.8,5.2],40,false), // Room1/2/3 triad
 ];
 export const presetById=(id:string)=>PRESETS.find(p=>p.id===id);
 export const presetByLabel=(label:string)=>PRESETS.find(p=>p.label===label);
