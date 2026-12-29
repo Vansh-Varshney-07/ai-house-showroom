@@ -22,7 +22,8 @@ for (const rel of ['public/draco/draco_decoder.js', 'public/draco/draco_wasm_wra
                    'public/models/manifest.json', 'public/models/export_report.json',
                    // large src files excluded from inline deploy payload (argv limit)
                    'src/scene/baseShell.ts', 'src/materials/proceduralTextures.ts',
-                   'src/materials/materialLibrary.ts']) {
+                   'src/materials/materialLibrary.ts','src/scene/foliageFactory.ts',
+                   'src/materials/randomness.ts']) {
   if (!existsSync(rel)) {
     const res = await fetch(RAW_ROOT + rel);
     if (!res.ok) throw new Error(`fetch ${rel}: ${res.status}`);

@@ -4,12 +4,31 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {MOODS,type Mood} from './lightingRig';
+import {RANDOMNESS_ENABLED} from '../materials/randomness';
+/** Randomness proof: whisper of film grain + vignette (photo, not CG-clean).
+ * Runs after OutputPass in sRGB space; HUD is DOM so readability is untouched.
+ * Off in ortho top-down, low tier, and with ?randomness=0. */
+const GrainVignetteShader={
+  uniforms:{tDiffuse:{value:null},uTime:{value:0},uGrain:{value:0.016},uVignette:{value:0.17}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime,uGrain,uVignette;
+    varying vec2 vUv;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+    void main(){vec4 c=texture2D(tDiffuse,vUv);
+      float g=hash(vUv*vec2(1920.0,1080.0)+fract(uTime)*371.0)-0.5;
+      c.rgb+=g*uGrain;
+      float d=distance(vUv,vec2(0.5,0.46));
+      c.rgb*=1.0-uVignette*smoothstep(0.42,0.92,d);
+      gl_FragColor=c;}` };
 /** Part 3 composer: Render -> GTAO -> Bloom(emitters only) -> Output(ACES+sRGB).
  * Auto fallback: mobile width / low FPS disables GTAO+bloom. */
 export class PostFX{
   composer:EffectComposer; gtao:GTAOPass; bloom:UnrealBloomPass;
-  private renderPass:RenderPass; private ortho=false;
+  grainPass:ShaderPass;
+  private renderPass:RenderPass; private ortho=false; private elapsed=0;
   gtaoEnabled=true; private fpsAcc=0;private fpsN=0;private lowTime=0;
   constructor(private renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera){
     const w=innerWidth,h=innerHeight;
@@ -23,13 +42,18 @@ export class PostFX{
     this.bloom=new UnrealBloomPass(new THREE.Vector2(w/2,h/2),MOODS.GOLDEN.bloom,MOODS.GOLDEN.bloomRadius,MOODS.GOLDEN.bloomThreshold);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
-    if(w<768)this.setLowTier();
+    this.grainPass=new ShaderPass(GrainVignetteShader);
+    this.grainPass.enabled=RANDOMNESS_ENABLED;
+    this.composer.addPass(this.grainPass);
+    if(w<768||new URLSearchParams(location.search).get('low')==='1')this.setLowTier(); // headless QA
     addEventListener('resize',()=>this.resize());}
   /** Part 4: swap active camera (persp<->ortho); GTAO bypassed in ortho (depth artifacts). */
   setActiveCamera(cam:THREE.Camera,ortho=false){
     this.ortho=ortho;this.renderPass.camera=cam;(this.gtao as any).camera=cam;
-    this.gtao.enabled=this.gtaoEnabled&&!ortho;}
+    this.gtao.enabled=this.gtaoEnabled&&!ortho;
+    this.grainPass.enabled=RANDOMNESS_ENABLED&&!ortho&&this.gtaoEnabled;}
   setLowTier(){this.gtaoEnabled=false;this.gtao.enabled=false;this.bloom.enabled=false;
+    this.grainPass.enabled=false;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.resize();}
   setMood(mood:Mood){const s=MOODS[mood];this.gtao.blendIntensity=s.gtao*0.75;
     if(this.gtaoEnabled){this.bloom.strength=s.bloom;this.bloom.threshold=s.bloomThreshold;
@@ -40,5 +64,7 @@ export class PostFX{
     if(this.gtaoEnabled&&dt>0){this.fpsAcc+=dt;this.fpsN++;
       if(this.fpsAcc>=1){const fps=this.fpsN/this.fpsAcc;this.fpsAcc=0;this.fpsN=0;
         this.lowTime=fps<30?this.lowTime+1:0;if(this.lowTime>=2)this.setLowTier();}}
+    this.elapsed+=dt;
+    (this.grainPass.uniforms.uTime as {value:number}).value=this.elapsed;
     this.composer.render();}
 }

@@ -16,15 +16,15 @@ import type {CutawayController} from '../interaction/cutawayController';
  *  Static meshes merged by upgraded material; proxies in target cells hidden
  *  only after each pack loads (fallback = proxies remain). */
 interface PackDef{id:string;s:number;ox:number;oz:number;oy?:number;cells:string[]}
-const PACKS:PackDef[]=[
- {id:'kitchen-pantry',s:0.64,ox:0.05,oz:-0.5,cells:['KitchenBlock']},
+const PACKS:PackDef[]=[ // Part 8.5: deck first, streams parallel with hero
  {id:'deck-pool',s:0.323,ox:7.966,oz:-10.351,oy:-0.09,cells:['DeckPool']},
+ {id:'kitchen-pantry',s:0.64,ox:0.05,oz:-0.5,cells:['KitchenBlock']},
  {id:'bed1-upper',s:0.78,ox:14.61,oz:-4.57,cells:['Bedroom1','BathWardrobeEast']},
  {id:'bed2-lower',s:0.72,ox:16.45,oz:-2.3,cells:['Bedroom2']},
  {id:'rooms-123',s:1.08,ox:12.85,oz:-2.05,cells:['Dressing','WardrobeSouth','WashroomSouth']},
  {id:'bed3-gaming',s:0.78,ox:0.05,oz:-6.95,cells:['Bed3Block']}];
 const TALL=/Wardrobe|Almirah|Closet|Mirror|Headboard|Pergola|Cabinet|Shutter|TVWall|MediaWall|Jaali|Frame_/i;
-const KEEP=/^(Wall|WallCap|AOSkirt|CellFoundation|TeakBorder|Floor_|SlidingGlass|DeckGlassRail|hero_|zone_|proxy_)/;
+const KEEP=/^(Wall|WallCap|AOSkirt|CellFoundation|BasePlinth|TeakBorder|Floor_|SlidingGlass|DeckGlassRail|hero_|zone_|proxy_|part85_)/;
 export interface ZoneStats{loaded:string[];failed:string[];meshCount:number;triangles:number;
   hiddenProxies:number;groups:Record<string,string>}
 const stats:ZoneStats={loaded:[],failed:[],meshCount:0,triangles:0,hiddenProxies:0,groups:{}};
@@ -65,13 +65,19 @@ export async function loadZonePacks(root:THREE.Object3D,cutaway:CutawayControlle
         setLoaderProgress(Math.min(96,loaded/(total>0?total:pack.sizeBytes)*100),
           'LOADING '+def.id.toUpperCase());});
       upgradeLoadedMaterials(scene);scene.updateMatrixWorld(true);
-      const buckets=new Map<string,{tall:boolean;mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>();
+      const buckets=new Map<string,{tall:boolean;sub:string;mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>();
       scene.traverse(o=>{
         if(!(o instanceof THREE.Mesh))return;
         const mats=Array.isArray(o.material)?o.material:[o.material];
         const tall=TALL.test(o.name);
-        const key=`${tall?'tall':'static'}|${mats[0].uuid}`;
-        if(!buckets.has(key))buckets.set(key,{tall,mat:mats[0],geos:[],names:[]});
+        // Part 8.5 kitchen subgroups: pantry reposition + pendant hide
+        let sub='';
+        if(def.id==='kitchen-pantry'){
+          if(o.parent?.name==='41_PantryShelving_Root')sub='pantryShelf';
+          else if(/^(Back|Cornice\.001|Glass0|FrameH0|Counter|Backsplash|CanLid0|Book0|Book1|Book2|Bowl|UnderCabinetLED)$/.test(o.name))sub='pantryCab';
+          else if(/^Pendant/.test(o.name))sub='pendant';}
+        const key=`${sub}|${tall?'tall':'static'}|${mats[0].uuid}`;
+        if(!buckets.has(key))buckets.set(key,{tall,sub,mat:mats[0],geos:[],names:[]});
         const e=buckets.get(key)!;e.geos.push(normalizeGeo(o));e.names.push(o.name);});
       const group=new THREE.Group();group.name='zone_'+def.id;
       group.scale.setScalar(def.s);group.position.set(def.ox,def.oy??0,def.oz);
@@ -83,9 +89,13 @@ export async function loadZonePacks(root:THREE.Object3D,cutaway:CutawayControlle
         m.name=`zone_${def.id}_${e.tall?'tall_':''}${e.mat.name}`;
         const pol=shadowPolicy(e.names.join(' '),e.mat);
         m.castShadow=pol.cast;m.receiveShadow=pol.receive;
+        // Part 8.5 pantry bay: shelving NW bay, cabinets SW bay (pack-local offsets)
+        if(e.sub==='pantryShelf')m.position.set(0.95,0,0.16);
+        if(e.sub==='pantryCab')m.position.set(-0.1,0,-0.64);
         if(e.tall){const tg=new THREE.Group();tg.name=m.name+'_group';tg.add(m);
-          group.add(tg);cutaway.registerHeroTall(tg);}
+          group.add(tg);cutaway.registerTall(tg);}
         else group.add(m);
+        if(e.sub==='pendant')cutaway.registerHideInCutaway(m);
         stats.meshCount++;
         stats.triangles+=Math.round((geo.index?geo.index.count:geo.attributes.position.count)/3);}
       root.updateMatrixWorld(true);

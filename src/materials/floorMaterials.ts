@@ -1,20 +1,21 @@
 import * as THREE from 'three';
 import * as PT from './proceduralTextures';
 import {registerEnvMaterial,type ConceptId} from './materialLibrary';
+import {applyMarbleRandomness} from './randomness';
 /** Part 3: 18 CELLS -> floor material, world-space metric UVs (u=x/span, v=y/span). */
 export interface FloorSpec{generator:string;spanM:number;roughness:number;notes:string}
 export const FLOOR_SPECS:Record<string,FloorSpec>={
   Drawing:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
   DrawingWest:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
   EntranceFoyer:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
-  KitchenBlock:{generator:'herringboneWalnut',spanM:1.8,roughness:1,notes:'true herringbone 16x64, seam .84/face .48'},
+  KitchenBlock:{generator:'herringboneWalnut',spanM:3.6,roughness:1,notes:'Part8.5 warm oak herringbone 0.11x0.44m planks, seam .84/face .50'},
   Bedroom1:{generator:'walnutPlank',spanM:1.8,roughness:.92,notes:'E-W planks'},
   Bedroom2:{generator:'walnutPlank',spanM:1.8,roughness:.92,notes:'E-W planks'},
   Bed3Block:{generator:'walnutPlankWarm',spanM:1.8,roughness:.92,notes:'honey-walnut tint'},
   DeckPool:{generator:'deckTeakPlank',spanM:1.6,roughness:.95,notes:'E-W slats'},
   WashroomSouth:{generator:'travertineStoneTile',spanM:1.2,roughness:.85,notes:'0.6m tiles'},
   BathWardrobeEast:{generator:'travertineStoneTile',spanM:1.2,roughness:.85,notes:'0.6m tiles'},
-  PassageWest:{generator:'travertineLight',spanM:1.6,roughness:.8,notes:'0.8m slabs'},
+  PassageWest:{generator:'herringboneWalnut',spanM:3.6,roughness:1,notes:'Part8.5 herringbone runner gallery'},
   PassageSouth:{generator:'travertineLight',spanM:1.6,roughness:.8,notes:'0.8m slabs'},
   Dressing:{generator:'walnutPlankPale',spanM:1.6,roughness:.9,notes:'champagne oak N-S'},
   WardrobeSouth:{generator:'walnutPlankPale',spanM:1.6,roughness:.9,notes:'champagne oak N-S'},
@@ -42,7 +43,11 @@ export function floorMaterial(cellId:string):THREE.Material{
       clearcoat:.30,clearcoatRoughness:.14,envMapIntensity:.60})
     :new THREE.MeshStandardMaterial({color:tint[spec.generator]??0xffffff,map:set.map,roughnessMap:set.roughnessMap,
       normalMap:set.normalMap,normalScale:new THREE.Vector2(.55,.55),roughness:spec.roughness,envMapIntensity:.35});
-  m.name='FloorMat_'+cellId;floorCache.set(cellId,m);registerEnvMaterial(m);return m;}
+  m.name='FloorMat_'+cellId;
+  // Randomness proof (2026-12-29): living marble only; foyer marble untouched.
+  if(marble&&(cellId==='Drawing'||cellId==='DrawingWest'))
+    applyMarbleRandomness(m as THREE.MeshPhysicalMaterial);
+  floorCache.set(cellId,m);registerEnvMaterial(m);return m;}
 /** Part 5 concept floor tints (c2 = Part 5 hotfix baseline). */
 const FLOOR_CONCEPT:Record<ConceptId,Record<string,number>>={
   c2:{marbleStatuarioTile:0xdfd8cb,herringboneWalnut:0xffffff,walnutPlank:0xffffff,

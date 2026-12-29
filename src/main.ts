@@ -10,6 +10,7 @@ import {CutawayController} from './interaction/cutawayController';
 import {ConceptSwitcher,CONCEPTS} from './interaction/conceptSwitcher';
 import {AmbientMotion} from './scene/ambientMotion';
 import {textureCacheSize} from './materials/proceduralTextures';
+import {RANDOMNESS_ENABLED} from './materials/randomness';
 import type {Mood} from './scene/lightingRig';
 import {CameraRig} from './camera/cameraRig';
 import {TourPlayer} from './camera/tourPlayer';
@@ -81,7 +82,7 @@ if(link.mood&&['day','golden','night'].includes(link.mood)){
   mood=link.mood.toUpperCase() as Mood;lighting.setMood(mood);hud.setMood(mood);}
 if(link.concept)concepts.set(link.concept);
 if(link.doors==='open')doors.setOpen(true,true);
-if(link.walls){const h=parseFloat(link.walls);if([0.12,1,2.6].includes(h))cutaway.setHeight(h,true);}
+if(link.walls){const h=parseFloat(link.walls);if([0.12,1,1.2,2.6].includes(h))cutaway.setHeight(h,true);}
 const qPreset=new URLSearchParams(location.search).get('preset');
 const startView=link.view??(qPreset?presetByLabel(qPreset)?.id:undefined);
 if(startView==='walk'){enterWalk();}
@@ -95,8 +96,10 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
   lighting.update(dt);postFX.render(dt);});
 hideLoadingScreen();
 // Part 7: stream hero GLB after first shell frame; proxies stay until swap succeeds
-requestAnimationFrame(()=>{void loadHeroPack(apartmentRoot,doors,cutaway,renderer)
-  .then(()=>loadZonePacks(apartmentRoot,cutaway));});
+// Part 8.5: deck-pool streams in parallel with hero (no stale proxy deck)
+requestAnimationFrame(()=>{void Promise.all([
+  loadHeroPack(apartmentRoot,doors,cutaway,renderer),
+  loadZonePacks(apartmentRoot,cutaway)]);});
 (window as any).__SHOWROOM_DEBUG__={scene,camera,controls,apartmentRoot,
   setLoadingProgress,hideLoadingScreen,rig,tour,walk,picker,
   loadZone:(id:string)=>loadZone(id,apartmentRoot),getStats:()=>getStats(renderer,scene),
@@ -114,4 +117,5 @@ requestAnimationFrame(()=>{void loadHeroPack(apartmentRoot,doors,cutaway,rendere
   getMaterialStats:()=>{const s=getStats(renderer,scene);return{texturesCached:textureCacheSize(),
     drawCalls:(()=>{let n=0;scene.traverse(o=>{if((o as THREE.Mesh).isMesh)n++;});return n;})(),
     rendererCalls:s.drawCalls,triangles:s.triangles,currentMood:lighting.mood,
-    gtaoEnabled:postFX.gtaoEnabled,pointLightCount:lighting.pointLightCount};}};
+    gtaoEnabled:postFX.gtaoEnabled,pointLightCount:lighting.pointLightCount,
+    randomness:RANDOMNESS_ENABLED,grainEnabled:postFX.grainPass.enabled};}};

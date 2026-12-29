@@ -8,7 +8,9 @@ export function createScene(container:HTMLElement){
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=.88; // GOLDEN; OutputPass applies ACES+sRGB oncerenderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMappingExposure=.88; // GOLDEN; OutputPass applies ACES+sRGB once
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled=true; // Part 8.5 cutaway slice clipping
   container.appendChild(renderer.domElement);
   initMaterialLibrary(renderer);
   const scene=new THREE.Scene();

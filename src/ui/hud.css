@@ -10,7 +10,7 @@ button:hover{background:rgba(255,255,255,.15)}button.active{background:#d9b878;b
 #presets{right:18px;top:50%;transform:translateY(-50%);padding:12px;display:flex;flex-direction:column;gap:6px;width:168px}
 #presets h2{margin:0 0 4px;font-size:10px;letter-spacing:.12em;color:#b9c7d6}#presets button{text-align:left}
 #hint{left:50%;bottom:76px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;font-size:11px;color:#c4d2df;white-space:nowrap}
-#toolbar{left:50%;bottom:18px;transform:translateX(-50%);padding:8px;display:flex;gap:6px;align-items:center;max-width:97vw;overflow-x:auto;white-space:nowrap}
+#toolbar{left:50%;bottom:18px;transform:translateX(-50%);padding:7px;display:flex;gap:5px;align-items:center;max-width:calc(100vw - 48px);overflow-x:auto;scrollbar-width:none;white-space:nowrap}#toolbar::-webkit-scrollbar{display:none}#toolbar button{padding:6px 8px}#toolbar select{max-width:230px}
 #toolbar select{font:inherit;font-size:11px;color:#e7eef5;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px}
 #loading{position:fixed;inset:0;z-index:50;background:#1a2a3b;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;transition:opacity .6s}
 #loading.done{opacity:0;pointer-events:none}#loading h1{font-size:16px;letter-spacing:.1em;margin:0}

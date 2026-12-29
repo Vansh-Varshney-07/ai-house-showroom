@@ -5,7 +5,8 @@ import {getMaterial,type MaterialKey} from './materialLibrary';
  *  Covers every material name in core-living-foyer-puja.glb (83 incl. .001 dupes). */
 const RULES:[RegExp,MaterialKey][]=[
   [/boucle.*seat|cream_?boucle_?seat/i,'boucleSeat'],
-  [/pillow_?taupe|channel_?seam|tuft_?button/i,'boucleTaupe'],
+  [/channel_?seam|tuft_?button/i,'boucleSeat'], // Part8.5 no dark armchair band
+  [/pillow_?taupe/i,'boucleTaupe'],
   [/pillow_?cognac/i,'cognacAccent'],
   [/pillow_?cream|piping_?cream|tan_?piping/i,'boucleIvory'],
   [/ivory_?boucle|cream_?boucle|boucle/i,'boucleIvory'],

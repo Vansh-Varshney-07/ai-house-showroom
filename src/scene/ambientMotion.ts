@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {getMaterial,tickPoolWater} from '../materials/materialLibrary';
 import type {Part5Refs} from './baseShell';
 import type {Mood} from './lightingRig';
+import {tickFoliageWind} from './foliageFactory';
 /** Part 5 ambient life: pool ripple scroll + caustic pulse, foliage breeze,
  * jaali/RGB shimmer at night. Honours prefers-reduced-motion. */
 export class AmbientMotion{
@@ -13,7 +14,7 @@ export class AmbientMotion{
     this.foliage=(refs?.foliage??[]).map((m,i)=>({m,phase:i*1.37}));
     this.gamingLed=refs?.gamingLedMat??null;}
   update(dt:number){
-    this.time+=dt;
+    this.time+=dt;tickFoliageWind(this.time,this.reducedMotion);
     if(!this.reducedMotion)tickPoolWater(dt); // dual-scroll normal ripples
     const mood=this.getMood(),night=mood==='NIGHT';
     // underwater caustic pulse around mood base

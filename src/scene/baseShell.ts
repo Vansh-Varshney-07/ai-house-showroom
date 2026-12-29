@@ -4,6 +4,7 @@ import {GAMING_OFFSET_FIX} from '../data/gamingSofaFix';
 import {getMaterial} from '../materials/materialLibrary';
 import {makeFloor} from '../materials/floorMaterials';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {buildOrganicFoliage} from './foliageFactory';
 // id,x0,y0,x1,y1,floor colour (Blender metres, v5 CELLS)
 const CELLS:[string,number,number,number,number,number][]=[
 ['Bed3Block',0,6.9,6.7,10.65,0xcbbba4],['BalconyNorthWest',0,10.65,6.7,13.6,0x598c52],
@@ -101,6 +102,12 @@ export function buildBaseShell(){
     void color; g.add(makeFloor(id,x0,y0,x1,y1)); aoSkirt(g,x0,y0,x1,y1);
     // Part 5: tight per-cell foundation (no white outer slab/rim in the void)
     box(g,'CellFoundation',(x0+x1)/2,(y0+y1)/2,-0.14,x1-x0,y1-y0,0.14,FOUNDATION).castShadow=false;
+    // Part 8.5 dark-bronze base plinth around foundation perimeter
+    const PLINTH=mat(0x2b241f,0.7);
+    box(g,'BasePlinth',(x0+x1)/2,y0+0.02,-0.06,x1-x0,0.05,0.06,PLINTH);
+    box(g,'BasePlinth',(x0+x1)/2,y1-0.02,-0.06,x1-x0,0.05,0.06,PLINTH);
+    box(g,'BasePlinth',x0+0.02,(y0+y1)/2,-0.06,0.05,y1-y0,0.06,PLINTH);
+    box(g,'BasePlinth',x1-0.02,(y0+y1)/2,-0.06,0.05,y1-y0,0.06,PLINTH);
     if(id.startsWith('Balcony')){ // teak border strips around moss pad
       box(g,'TeakBorder',(x0+x1)/2,y0+0.09,0.002,x1-x0,0.18,0.015,getMaterial('deckTeak'));
       box(g,'TeakBorder',(x0+x1)/2,y1-0.09,0.002,x1-x0,0.18,0.015,getMaterial('deckTeak'));}
@@ -152,7 +159,7 @@ export function buildBaseShell(){
   for(let i=0;i<6;i++)box(root,'PergolaSlat',7.6+i*0.32,12.3,1.0,0.14,2.4,0.08,WALNUT);
   box(root,'DeckSofa',8.35,11.55,0.05,2.2,0.85,0.55,CREAM);
   cyl(root,'Lounger1',10.9,10.9,0.05,0.4,0.32,WHITE,1.9,1); cyl(root,'Lounger2',12.7,10.9,0.05,0.4,0.32,WHITE,1.9,1); // fully inside DeckPool
-  for(const [x,y] of [[7.2,13.3],[9.8,13.35],[13.9,13.3],[14,10.8],[7.1,10.8]] as const){cyl(root,'Planter',x,y,0,0.34,0.75,PLANTER);cyl(root,'Foliage',x,y,0.7,0.42,0.55,GREEN);}
+  // Part 8.5: deck planters are organic foliage (foliageFactory), no green cylinders
   // Bedrooms / baths / closets
   bed(root,16.9,8.9); bed(root,16.9,2.45); bed(root,3.1,8.85,Math.PI/2);
   box(root,'Bed1Wardrobe',18.75,8.8,0,0.65,3.2,1,WALNUT); box(root,'Bed2Wardrobe',18.75,2.3,0,0.65,3.0,1,WALNUT);
@@ -160,7 +167,7 @@ export function buildBaseShell(){
   box(root,'MakeupVanity',12.05,3.65,0,1.2,0.5,0.8,MARBLE); // Room1 v2, no pot
   box(root,'WalkInCloset',13.6,3.7,0,1.35,0.55,1,WALNUT); // Room2, no tub
   box(root,'WashroomVanity',13.4,1.85,0,1.5,0.5,0.85,MARBLE); cyl(root,'WC',14.0,0.55,0,0.3,0.45,WHITE);
-  for(const [x,y] of [[1.1,12.4],[3.2,12.9],[5.6,12.3],[16.8,12.3],[18.5,12.5]] as const){cyl(root,'GardenPlanter',x,y,0,0.45,0.5,PLANTER);cyl(root,'GardenFoliage',x,y,0.45,0.52,0.7,GREEN);}
+  // Part 8.5: balcony gardens are organic foliage, no green cylinders
   // Gaming mini (Bed3 east): sofa proxy WITH fix — armrests flush to base (no 12cm gap),
   // cushions widened (no 4cm seam), root shifted dx+0.25/dy+0.02 clearing doorway + south wall.
   const gx=5.55+GAMING_OFFSET_FIX.dx, gy=9.05+GAMING_OFFSET_FIX.dy;
@@ -179,6 +186,36 @@ export function buildBaseShell(){
   const gamingLedMat=new THREE.MeshStandardMaterial({color:0x2a1a44,emissive:0x8866ff,emissiveIntensity:.7,roughness:.4});
   box(gaming,'GamingLED',gx,gy+1.3,0.9,1.7,0.05,0.05,gamingLedMat);
   cyl(gaming,'GamingSideTable',gx+1.18,gy,0,0.2,0.56,DARK);
+  // ---- Part 8.5 dressing / layout fixes (part85_* kept through GLB swaps) ----
+  const p85=new THREE.Group();p85.name='part85_dressing';root.add(p85);
+  // Puja niche honed marble inlay + brass border (empty puja above it)
+  box(p85,'part85_puja_inlay',6.935,1.4,0.004,2.17,1.76,0.012,getMaterial('travertineFloor'));
+  box(p85,'part85_puja_border',6.935,0.53,0.012,2.17,0.035,0.012,BRASS);
+  box(p85,'part85_puja_border',6.935,2.27,0.012,2.17,0.035,0.012,BRASS);
+  box(p85,'part85_puja_border',5.86,1.4,0.012,0.035,1.76,0.012,BRASS);
+  box(p85,'part85_puja_border',8.01,1.4,0.012,0.035,1.76,0.012,BRASS);
+  // Pantry bay divider (west strip) with doorway gap y2.15..3.05
+  box(p85,'Wall',1.68,1.3,0,0.09,1.7,1,WALL);box(p85,'WallCap',1.68,1.3,1,0.11,1.72,0.035,CAP);
+  box(p85,'Wall',1.68,3.57,0,0.09,1.05,1,WALL);box(p85,'WallCap',1.68,3.57,1,0.11,1.07,0.035,CAP);
+  // South hob counter: full 0.60m-deep cabinet + stone top under slim hood
+  box(p85,'part85_hob_cabinet',2.65,0.75,0,1.7,0.6,0.86,WALNUT);
+  box(p85,'part85_hob_top',2.65,0.75,0.86,1.76,0.64,0.05,MARBLE);
+  // PassageWest gallery: runner, floating console, framed art, vase
+  box(p85,'part85_runner',1.8,5.5,0.006,1.15,2.35,0.018,RUGM);
+  box(p85,'part85_passage_console',0.32,5.5,0.42,0.34,1.7,0.09,WALNUT);
+  box(p85,'part85_art_frame',0.1,5.5,0.62,0.05,1.05,0.78,BRASS);
+  box(p85,'part85_art_canvas',0.14,5.5,0.66,0.03,0.92,0.65,TAUPE);
+  cyl(p85,'part85_vase',0.32,5.05,0.51,0.09,0.3,WHITE);
+  // DrawingWest gallery bench (olive planter from foliageFactory at 6.15,6.35)
+  box(p85,'part85_bench_seat',5.0,5.35,0.34,1.65,0.52,0.16,CREAM);
+  box(p85,'part85_bench_base',5.0,5.35,0.06,1.45,0.4,0.28,WALNUT);
+  box(p85,'part85_gallery_rug',5.15,5.5,0.006,2.5,1.7,0.018,RUGM);
+  // TV media wall rear: clean plaster face toward DrawingWest
+  box(p85,'part85_tv_back',6.76,7.2,0,0.07,3.6,1.85,WALL);
+  // Glass handrail caps (deck rail + sliding glass top edge)
+  box(p85,'part85_glass_rail_cap',11.9,13.55,0.8,6.5,0.07,0.03,getMaterial('bronzeDark'));
+  box(p85,'part85_glass_rail_cap',10.5,10.35,1.0,4.2,0.07,0.03,getMaterial('bronzeDark'));
+  root.add(buildOrganicFoliage());
   // brass/glass/LED accents so metals+emissives read in hero view
   box(proxyLiving,'BrassTrim',9.25,7.05,0.44,1.5,0.06,0.04,BRASS);
   cutaway.push(box(root,'DeckGlassRail',11.9,13.55,0.05,6.5,0.05,0.75,GLASS));
@@ -211,7 +248,7 @@ export const CELL_COUNT=CELLS.length;
 /** Merge repeated static proxies by name+material to stay under draw-call budget. */
 function mergeStatic(root:THREE.Group){
   const MERGE=new Set(['Wall','WallCap','AOSkirt','MasterChairProxy','MasterChairBack','PergolaSlat',
-    'Planter','GardenPlanter','IslandStool','TeakBorder','CellFoundation']);
+    'Planter','GardenPlanter','IslandStool','TeakBorder','CellFoundation','BasePlinth']);
   root.updateMatrixWorld(true);
   const groups=new Map<string,THREE.Mesh[]>();
   root.traverse(o=>{if(o instanceof THREE.Mesh&&MERGE.has(o.name)){

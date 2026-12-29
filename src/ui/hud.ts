@@ -19,10 +19,10 @@ export function createHud(cb:HudCallbacks={}):HudApi{
     el(`<div class="card" id="toolbar">
       <button data-light="DAY">☀ DAY</button><button data-light="GOLDEN" class="active">GOLDEN (ACTIVE)</button><button data-light="NIGHT">☾ NIGHT</button>
       <button id="curtains">DOORS: CLOSED</button>
-      <button id="cutaway" title="Wall cutaway height">WALL 1.0m</button>
+      <button id="cutaway" title="Wall cutaway height">WALL 1.2m</button>
       <select id="style"><option value="c2">CONCEPT 2: MODERN ITALIAN OPULENCE</option><option value="c1">CONCEPT 1: WARM TRAVERTINE MINIMAL</option><option value="c3">CONCEPT 3: MIDNIGHT NERO LUXE</option></select>
       <button data-mode="WALK">WALK MODE (WASD)</button><button data-mode="ORBIT" class="active">ORBIT MODE</button>
-      <button id="photoreal">PHOTOREAL (R) — BLENDER CYCLES VIEW</button></div>`),
+      <button id="photoreal" title="Compare Blender Cycles render">PHOTOREAL (R)</button></div>`),
     el('<div class="card" id="toast" style="display:none"></div>'));
   const $=(id:string)=>document.getElementById(id)!;
   const api:HudApi={

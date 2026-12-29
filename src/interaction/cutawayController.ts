@@ -1,27 +1,53 @@
 import * as THREE from 'three';
 import type {Part5Refs} from '../scene/baseShell';
-/** Part 5: wall-height cutaway 0.12m plan / 1.0m default / 2.6m full.
- * Scales merged walls + caps + door/glass groups; floors/furniture stay grounded. */
-export const CUTAWAY_HEIGHTS=[1.0,2.6,0.12];
+import {registerConceptClone} from '../materials/materialLibrary';
+/** Part 5 + 8.5: wall-height cutaway 0.12m plan / 1.2m default / 2.6m full.
+ *  Walls/caps/glass scale; tall GLB groups (wardrobes, door frame, TV/jaali)
+ *  get crisp world-space clipping planes on cloned materials so nothing
+ *  towers past the slice. Hero focal backs cap at 1.85m in cutaway. */
+export const CUTAWAY_HEIGHTS=[1.2,2.6,0.12];
 const easeInOut=(t:number)=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+type CapKind='hero'|'tall'|'door';
 export class CutawayController{
-  height=1.0; target=1.0; private from=1.0; private anim=1;
+  height=1.2; target=1.2; private from=1.2; private anim=1;
   onChange:((h:number)=>void)|null=null;
   private walls:THREE.Object3D|null; private caps:THREE.Object3D|null;
   private extras:THREE.Object3D[];
   private heroTall:THREE.Object3D[]=[];
-  /** Part 7: tall hero feature panels (TV wall/jaali/door frame/mirror).
-   *  Full height in Cutaway 1.0m + Full 2.6m (focal walls, unobstructed from SE);
-   *  hidden in Plan 0.12m so floor footprint reads like CAD. Furniture never scaled. */
-  registerHeroTall(obj:THREE.Object3D){this.heroTall.push(obj);this.apply(this.height);}
+  private hideInCutaway:THREE.Object3D[]=[];
+  private planes:Record<CapKind,THREE.Plane>={
+    hero:new THREE.Plane(new THREE.Vector3(0,-1,0),1.85),
+    tall:new THREE.Plane(new THREE.Vector3(0,-1,0),1.24),
+    door:new THREE.Plane(new THREE.Vector3(0,-1,0),1.35)};
+  /** Tall hero feature panels: clipped to 1.85m focal cap in cutaway,
+   *  full in 2.6m, hidden in Plan 0.12m. Furniture never scaled. */
+  registerHeroTall(obj:THREE.Object3D){
+    this.heroTall.push(obj);this.clipObject(obj,'hero');this.apply(this.height);}
+  /** Part 8.5: wardrobes/closets/pergola clip to slice height +0.04. */
+  registerTall(obj:THREE.Object3D){this.clipObject(obj,'tall');this.apply(this.height);}
+  /** Foyer door leaves clip to 1.35m in cutaway so they don't tower. */
+  registerDoor(obj:THREE.Object3D){this.clipObject(obj,'door');this.apply(this.height);}
+  /** Floating pendants/rods: visible only at full wall height. */
+  registerHideInCutaway(obj:THREE.Object3D){
+    this.hideInCutaway.push(obj);this.apply(this.height);}
+  private clipObject(obj:THREE.Object3D,kind:CapKind){
+    obj.traverse(o=>{
+      if(!(o instanceof THREE.Mesh))return;
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      const cloned=mats.map(m=>{
+        const c=(m as THREE.MeshStandardMaterial).clone();
+        c.clippingPlanes=[this.planes[kind]];c.clipShadows=true;
+        registerConceptClone(m.name,c);return c;});
+      o.material=Array.isArray(o.material)?cloned:cloned[0];});}
   constructor(root:THREE.Object3D){
     this.walls=root.getObjectByName('Wall_Merged')??root.getObjectByName('Wall')??null;
     this.caps=root.getObjectByName('WallCap_Merged')??root.getObjectByName('WallCap')??null;
     this.extras=(root.userData.part5 as Part5Refs)?.cutaway??[];
-    this.apply(1.0);}
+    this.apply(1.2);}
   cycle(){const i=CUTAWAY_HEIGHTS.indexOf(this.target);
     this.setHeight(CUTAWAY_HEIGHTS[(i+1)%CUTAWAY_HEIGHTS.length]);return this.target;}
   setHeight(h:number,instant=false){
+    if(h===1)h=1.2; // legacy hash
     this.target=h;this.from=this.height;this.anim=instant?1:0;
     if(instant){this.height=h;this.apply(h);}
     this.onChange?.(h);}
@@ -31,9 +57,14 @@ export class CutawayController{
     this.height=this.from+(this.target-this.from)*easeInOut(this.anim);
     this.apply(this.height);}
   private apply(h:number){
-    if(this.walls)this.walls.scale.y=h;                 // geometry y 0..1, base grounded
-    if(this.caps){this.caps.scale.y=1;this.caps.position.y=h-1;} // cap geometry at y~1
-    for(const o of this.extras)o.scale.y=h;             // door leaves, sliders, glass rail
-    for(const o of this.heroTall)o.visible=h>0.2;       // Part 7 plan-mode hide
+    if(this.walls)this.walls.scale.y=h;
+    if(this.caps){this.caps.scale.y=1;this.caps.position.y=h-1;}
+    for(const o of this.extras)o.scale.y=h;
+    for(const o of this.heroTall)o.visible=h>0.2;
+    for(const o of this.hideInCutaway)o.visible=h>2;
+    const full=h>2;
+    this.planes.hero.constant=full?99:1.85;
+    this.planes.tall.constant=full?99:h+0.04;
+    this.planes.door.constant=full?99:Math.max(h+0.15,0.16);
   }
 }

@@ -43,6 +43,14 @@ export const getHeroStats=()=>({...stats,bboxWarnings:[...stats.bboxWarnings]});
 
 function normalizeGeo(mesh:THREE.Mesh):THREE.BufferGeometry{
   let g=mesh.geometry.clone();g.applyMatrix4(mesh.matrixWorld);
+  // Part 8.5 planar UVs: dining marble top (XZ) + Nero TV slabs (ZY)
+  if(/Table_Top_Marble|MarbleSlab/.test(mesh.name)){
+    const pos=g.attributes.position,uv=new Float32Array(pos.count*2);
+    const top=/Table_Top/.test(mesh.name);
+    for(let i=0;i<pos.count;i++){
+      uv[i*2]=(top?pos.getX(i):pos.getZ(i))*0.55;
+      uv[i*2+1]=(top?pos.getZ(i):pos.getY(i))*0.55;}
+    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));}
   for(const name of Object.keys(g.attributes))
     if(!['position','normal','uv'].includes(name))g.deleteAttribute(name);
   if(!g.attributes.normal)g.computeVertexNormals();
@@ -70,9 +78,13 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
     const leafBox={L:new THREE.Box3(),R:new THREE.Box3()};
     let srcMeshes=0,srcTris=0;
     scene.traverse(o=>{
-      if(!(o instanceof THREE.Mesh))return;srcMeshes++;
+      if(!(o instanceof THREE.Mesh))return;
+      if(o.name==='SideTable_Foot')return; // Part 8.5 stray brass dome on floor
+      srcMeshes++;
       const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3());
       const by=-c.z,sub:Sub=by>=3.6?'living':c.x>=2.0?'foyer':'puja';
+      // Part 8.5: drop stray small decor poking west behind TV wall
+      if(sub==='living'&&c.x<0.12&&(b.max.y-b.min.y)<1.2)return;
       const mats=Array.isArray(o.material)?o.material:[o.material];
       srcTris+=Math.round((o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3);
       const isLeaf=sub==='foyer'&&(/^Door_Leaf_[LR]/.test(o.name)||
@@ -122,6 +134,7 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
       return pivot;};
     const pivotL=mkPivot('L'),pivotR=mkPivot('R');
     doors.attachHeroFoyerDoor(pivotL,pivotR);
+    cutaway.registerDoor(pivotL);cutaway.registerDoor(pivotR);
     tallGroups.forEach(g=>cutaway.registerHeroTall(g));
     // --- bbox audit (root-local x=bx, z=-by) ---
     root.updateMatrixWorld(true);

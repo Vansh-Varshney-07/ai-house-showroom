@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as PT from './proceduralTextures';
+import {applyMaskedRandomness} from './randomness';
 /** Part 3 singleton Concept 2 PBR registry. Hex = sRGB (converted from Blender linear). */
 export type MaterialKey='boucleIvory'|'boucleSeat'|'boucleTaupe'|'cognacAccent'|'wovenRug'|'walnutDark'|'walnutFlute'|
  'deckTeak'|'marbleLight'|'marbleWhite'|'marbleNero'|'brassBrushed'|'brassAntique'|'bronzeDark'|'bronzeGlassHero'|
@@ -39,7 +40,7 @@ function buildAll(){
     normalScale:new THREE.Vector2(.85,.85),roughness:.96,sheen:.45,sheenRoughness:.8,sheenColor:new THREE.Color(0xe6ddcd),envMapIntensity:.28}));
   reg('boucleSeat',phys({color:0xd8cdb8,map:boucle.map,normalMap:boucle.normalMap,roughness:.96,sheen:.6,
     sheenRoughness:.82,sheenColor:new THREE.Color(0xe2d8c6),envMapIntensity:.26}));
-  reg('boucleTaupe',phys({color:0xc4b498,map:boucle.map,normalMap:boucle.normalMap,roughness:.94,sheen:.5,
+  reg('boucleTaupe',phys({color:0xb5a894,map:boucle.map,normalMap:boucle.normalMap,roughness:.94,sheen:.5,
     sheenRoughness:.85,sheenColor:new THREE.Color(0xd3c6ae),envMapIntensity:.24}));
   reg('cognacAccent',phys({color:0x9e6540,roughness:.72,sheen:.35,sheenRoughness:.65,
     sheenColor:new THREE.Color(0xd1966d),envMapIntensity:.5}));
@@ -52,8 +53,8 @@ function buildAll(){
     normalMap:PT.deckTeakPlank().normalMap,normalScale:new THREE.Vector2(.65,.65),roughness:.64,envMapIntensity:.38}));
   reg('marbleLight',phys({color:0xdfd8cb,map:marble.map,roughnessMap:marble.roughnessMap,normalMap:marble.normalMap,
     normalScale:new THREE.Vector2(.12,.12),roughness:.22,metalness:.02,clearcoat:.30,clearcoatRoughness:.14,envMapIntensity:.60}));
-  reg('marbleWhite',phys({color:0xe5dfd4,map:marble.map,normalMap:marble.normalMap,normalScale:new THREE.Vector2(.1,.1),
-    roughness:.18,metalness:.02,clearcoat:.35,clearcoatRoughness:.1,envMapIntensity:.65}));
+  reg('marbleWhite',phys({color:0xf5efe4,map:marble.map,normalMap:marble.normalMap,normalScale:new THREE.Vector2(.1,.1),
+    roughness:.16,metalness:.02,clearcoat:.45,clearcoatRoughness:.1,envMapIntensity:.65}));
   reg('marbleNero',phys({color:0xffffff,map:nero.map,roughnessMap:nero.roughnessMap,normalMap:nero.normalMap,
     normalScale:new THREE.Vector2(.14,.14),roughness:.2,metalness:.04,clearcoat:.45,clearcoatRoughness:.12,envMapIntensity:.8}));
   reg('brassBrushed',std({color:0xd4b16e,roughnessMap:brushed.roughnessMap,roughness:.25,metalness:.92,envMapIntensity:.95}));
@@ -63,8 +64,8 @@ function buildAll(){
     ?phys({color:0x332b24,roughness:.1,transparent:true,opacity:.62,ior:1.52,envMapIntensity:.9})
     :phys({color:0x332b24,roughness:.1,transmission:.72,ior:1.52,thickness:.04,
       attenuationColor:new THREE.Color(0x4f4033),attenuationDistance:.18,envMapIntensity:.9}));
-  reg('archGlass',phys({color:0xd3e7ea,roughness:.07,transparent:true,opacity:.24,depthWrite:false,ior:1.5,envMapIntensity:.9}));
-  reg('windowGlass',phys({color:0xb8ccd6,roughness:.07,transparent:true,opacity:.34,depthWrite:false,ior:1.5,envMapIntensity:.9}));
+  reg('archGlass',phys({color:0xd2ebef,roughness:.04,transparent:true,opacity:.13,depthWrite:false,ior:1.5,envMapIntensity:.85})); // Part8.5 ultra-low-iron
+  reg('windowGlass',phys({color:0xd2ebef,roughness:.04,transparent:true,opacity:.18,depthWrite:false,ior:1.5,envMapIntensity:.85}));
   reg('travertineFloor',std({color:0xffffff,map:trav.map,roughnessMap:trav.roughnessMap,normalMap:trav.normalMap,
     normalScale:new THREE.Vector2(.35,.35),roughness:.42,envMapIntensity:.45}));
   reg('travertineCoping',std({color:0xd9cfbc,map:trav.map,normalMap:trav.normalMap,normalScale:new THREE.Vector2(.55,.55),roughness:.68,envMapIntensity:.45}));
@@ -72,14 +73,14 @@ function buildAll(){
   reg('poolTile',std({color:0xffffff,map:mosaic.map,roughnessMap:mosaic.roughnessMap,normalMap:mosaic.normalMap,
     normalScale:new THREE.Vector2(.4,.4),roughness:.26,metalness:.04,envMapIntensity:.4}));
   const water=PT.waterNormalSet();
-  reg('poolWater',phys({color:0x177e99,normalMap:water.normalMap,normalScale:new THREE.Vector2(.28,.28),roughness:.06,
-    transparent:true,opacity:.56,depthWrite:false,clearcoat:.65,clearcoatRoughness:.06,envMapIntensity:.45}));
+  reg('poolWater',phys({color:0x1f8fa8,normalMap:water.normalMap,normalScale:new THREE.Vector2(.28,.28),roughness:.06,
+    transparent:true,opacity:.44,depthWrite:false,clearcoat:.72,clearcoatRoughness:.06,envMapIntensity:.85})); // Part8.5 clarity
   reg('foliage',std({color:0x3b6f35,roughness:.86,envMapIntensity:.3}));
   reg('foliageBright',std({color:0x4d7d38,roughness:.72,envMapIntensity:.3}));
   reg('planterCharcoal',std({color:0x4c4a48,roughness:.9,envMapIntensity:.3}));
   reg('soil',std({color:0x2d2219,roughness:1,envMapIntensity:.15}));
-  reg('wallPlaster',std({color:0xe3dcd0,map:plaster.map,normalMap:plaster.normalMap,normalScale:new THREE.Vector2(.14,.14),roughness:.93,envMapIntensity:.22}));
-  reg('wallCap',std({color:0x3d352e,roughness:.58,metalness:.25,envMapIntensity:.4}));
+  reg('wallPlaster',std({color:0xdcd4c6,map:plaster.map,normalMap:plaster.normalMap,normalScale:new THREE.Vector2(.2,.2),roughness:.90,envMapIntensity:.22})); // lime-plaster micro-grain
+  reg('wallCap',std({color:0x342c24,roughness:.55,metalness:.25,envMapIntensity:.4}));
   const jaali=PT.jaaliBacklit();
   reg('jaaliBacklit',std({color:0xd8b26b,map:jaali.map,emissive:0xffb85c,emissiveMap:jaali.map,emissiveIntensity:.75,
     roughness:.52,metalness:.55,envMapIntensity:.8}));
@@ -93,6 +94,12 @@ function buildAll(){
   reg('mirrorGlass',phys({color:0xd8dfe3,metalness:.96,roughness:.05,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.35}));
   reg('rugBorder',std({color:0x786653,map:rug.map,normalMap:rug.normalMap,roughness:.98,envMapIntensity:.18}));
   reg('shadowReveal',std({color:0x1c1612,roughness:.9,envMapIntensity:.1}));
+  // Randomness proof (2026-12-29): subtle tonal/roughness noise on walls +
+  // boucle fabric, shader-masked to the living region only (see randomness.ts).
+  applyMaskedRandomness(getMaterial('wallPlaster'),'wall-living',0.05,0.06,1.4);
+  applyMaskedRandomness(getMaterial('boucleIvory'),'boucle-ivory-living',0.045,0.05,2.2);
+  applyMaskedRandomness(getMaterial('boucleSeat'),'boucle-seat-living',0.045,0.05,2.2);
+  applyMaskedRandomness(getMaterial('boucleTaupe'),'boucle-taupe-living',0.045,0.05,2.2);
   void rendererRef;
 }
 /** mood emissive scaling (lightingRig) */
@@ -108,9 +115,9 @@ export function tickPoolWater(dt:number){
 /** Part 5 concept palettes: live colour swaps on singleton materials (no downloads). */
 export type ConceptId='c1'|'c2'|'c3';
 const CONCEPT_COLORS:Record<ConceptId,Partial<Record<MaterialKey,number>>>={
-  c2:{marbleLight:0xdfd8cb,marbleWhite:0xe5dfd4,boucleIvory:0xdad1c2,boucleSeat:0xd8cdb8,
-    boucleTaupe:0xc4b498,walnutDark:0xf0e2d0,walnutFlute:0x5f4432,brassBrushed:0xd4b16e,
-    brassAntique:0xbe995b,wallPlaster:0xe3dcd0,wovenRug:0xffffff,cognacAccent:0x9e6540,
+  c2:{marbleLight:0xdfd8cb,marbleWhite:0xf5efe4,boucleIvory:0xdad1c2,boucleSeat:0xd8cdb8,
+    boucleTaupe:0xb5a894,walnutDark:0xf0e2d0,walnutFlute:0x5f4432,brassBrushed:0xd4b16e,
+    brassAntique:0xbe995b,wallPlaster:0xdcd4c6,wovenRug:0xffffff,cognacAccent:0x9e6540,
     whiteCeramic:0xd8d0bf,deckTeak:0xffffff},
   c1:{marbleLight:0xd8c3a5,marbleWhite:0xe0cdb2,boucleIvory:0xe0d4bd,boucleSeat:0xdbccb0,
     boucleTaupe:0xcbb894,walnutDark:0xf5e3c2,walnutFlute:0x8a6a4a,brassBrushed:0xc9a877,
@@ -120,8 +127,14 @@ const CONCEPT_COLORS:Record<ConceptId,Partial<Record<MaterialKey,number>>>={
     boucleTaupe:0x9a8870,walnutDark:0xb99f88,walnutFlute:0x3d2c20,brassBrushed:0xc7a24e,
     brassAntique:0xa8843e,wallPlaster:0xcac0b2,wovenRug:0xbfae96,cognacAccent:0x7d4f30,
     whiteCeramic:0xcfc8bc,deckTeak:0xc4a888}};
+const conceptClones=new Map<MaterialKey,THREE.MeshStandardMaterial[]>();
+/** Part 8.5: clipped tall-group material clones still follow concept retints. */
+export function registerConceptClone(key:string,m:THREE.Material){
+  const k=key as MaterialKey;
+  conceptClones.set(k,[...(conceptClones.get(k)??[]),m as THREE.MeshStandardMaterial]);}
 export function applyConceptPalette(c:ConceptId){
   const colors=CONCEPT_COLORS[c];
   (Object.keys(colors) as MaterialKey[]).forEach(k=>{
     const m=getMaterial(k) as THREE.MeshStandardMaterial;
-    m.color.setHex(colors[k]!);m.needsUpdate=true;});}
+    m.color.setHex(colors[k]!);m.needsUpdate=true;
+    (conceptClones.get(k)??[]).forEach(cl=>{cl.color.setHex(colors[k]!);cl.needsUpdate=true;});});}
