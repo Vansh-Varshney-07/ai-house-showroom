@@ -43,3 +43,5 @@ body.hud-hidden #hudChip{display:block;opacity:.75}
  #title h1{font-size:12px}#tour{top:calc(10px + env(safe-area-inset-top));right:10px}
  #hint{display:none}
 }
+@media(max-width:640px){#title{max-width:46vw}#title p{font-size:9px}
+ #tour{max-width:52vw;padding:8px}#tour .status{display:none}}

@@ -44,8 +44,8 @@ export class PhotorealCompare{
       `style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 0 0 50%)">`+
       `<div class="pr-line" style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#d4b16e;transform:translateX(-1px)">`+
       `<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:rgba(20,32,46,.85);border:2px solid #d4b16e;color:#d4b16e;display:flex;align-items:center;justify-content:center;font-weight:800">⇔</div></div>`+
-      `<div style="position:absolute;top:74px;left:18px" class="card pr-tag">REAL-TIME WEBGL</div>`+
-      `<div style="position:absolute;top:74px;right:18px" class="card pr-tag">CYCLES PHOTOREAL · ${entry.label.toUpperCase()}</div>`+
+      `<div style="position:absolute;top:118px;left:18px" class="card pr-tag">REAL-TIME WEBGL</div>`+
+      `<div style="position:absolute;top:118px;right:18px" class="card pr-tag">CYCLES PHOTOREAL · ${entry.label.toUpperCase()}</div>`+
       `<div class="card" style="position:absolute;left:50%;bottom:76px;transform:translateX(-50%);padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw">`+
       `<button data-act="wipe">50/50 WIPE</button><button data-act="full">FULL CYCLES</button>`+
       `<button data-act="snap">DOWNLOAD FRAME PNG</button><button data-act="exit">EXIT (R/Esc)</button>${chips}</div>`;
