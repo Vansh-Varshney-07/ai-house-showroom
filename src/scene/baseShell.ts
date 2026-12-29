@@ -46,16 +46,29 @@ function chairsAround(p:THREE.Object3D,cx:number,cy:number){
     box(p,'MasterChairBack',cx+dx,cy+dy+(dy>1?0.24:dy<-1?-0.24:dx>0?0:0),0.46,0.55,0.14,0.38,CREAM);
   }
 }
-const aoMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.10,depthWrite:false,side:THREE.DoubleSide});
+const aoMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.24,depthWrite:false,side:THREE.DoubleSide});
 function aoSkirt(g:THREE.Group,x0:number,y0:number,x1:number,y1:number){
   // thin gradient-look strips inside floor edges (height .22) - grounds corners w/o GTAO
-  const strip=(cx:number,cy:number,w:number,d:number)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.22,d),aoMat);
-    m.position.set(cx,0.11,-cy);m.name='AOSkirt';m.castShadow=false;m.receiveShadow=false;g.add(m);};
+  const strip=(cx:number,cy:number,w:number,d:number)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.26,d),aoMat);
+    m.position.set(cx,0.13,-cy);m.name='AOSkirt';m.castShadow=false;m.receiveShadow=false;g.add(m);};
   strip((x0+x1)/2,y0+0.012,x1-x0,0.024);strip((x0+x1)/2,y1-0.012,x1-x0,0.024);
   strip(x0+0.012,(y0+y1)/2,0.024,y1-y0);strip(x1-0.012,(y0+y1)/2,0.024,y1-y0);}
+export interface SliderRef{obj:THREE.Object3D;axis:'x'|'z';dir:number;dist:number;closed:THREE.Vector3}
+export interface Part5Refs{
+  doorLeafL:THREE.Group;doorLeafR:THREE.Group;sliders:SliderRef[];
+  cutaway:THREE.Object3D[];foliage:THREE.Mesh[];gamingLedMat:THREE.MeshStandardMaterial}
+/** Walk collision segment (world XZ) blocking foyer double door when closed. */
+export function getDoorCollisionBlocks(isOpen:boolean){
+  return isOpen?[]:[{ax:-0.8,az:6.45,bx:0.45,bz:6.45}];}
+const FOUNDATION=mat(0x2f2a25,0.92);
 export function buildBaseShell(){
   const root=new THREE.Group(); root.name='apartmentRoot'; root.position.copy(APARTMENT_OFFSET);
-  box(root,'WholeBaseSlab',10,6.9,-0.095,20.4,14.6,0.05,mat(0xd9d2c6,0.95));
+  const sliders:SliderRef[]=[]; const cutaway:THREE.Object3D[]=[];
+  const slider=(name:string,x:number,y:number,w:number,d:number,axis:'x'|'z',dir:number,dist:number)=>{
+    const o=box(root,name,x,y,0,w,d,1,GLASS);o.castShadow=false;
+    sliders.push({obj:o,axis,dir,dist,closed:o.position.clone()});cutaway.push(o);return o;};
+  const fixedGlass=(name:string,x:number,y:number,w:number,d:number)=>{
+    const o=box(root,name,x,y,0,w,d,1,GLASS);o.castShadow=false;cutaway.push(o);return o;};
   const seen=new Set<string>();
   // doorway gaps (Part 4 walk): [axis,coord,from,to] Blender m, mirrors walkController
   const OPENINGS:[string,number,number,number][]=[
@@ -86,6 +99,8 @@ export function buildBaseShell(){
   for(const [id,x0,y0,x1,y1,color] of CELLS){
     const g=new THREE.Group(); g.name=id; g.userData.cellId=id; root.add(g);
     void color; g.add(makeFloor(id,x0,y0,x1,y1)); aoSkirt(g,x0,y0,x1,y1);
+    // Part 5: tight per-cell foundation (no white outer slab/rim in the void)
+    box(g,'CellFoundation',(x0+x1)/2,(y0+y1)/2,-0.14,x1-x0,y1-y0,0.14,FOUNDATION).castShadow=false;
     if(id.startsWith('Balcony')){ // teak border strips around moss pad
       box(g,'TeakBorder',(x0+x1)/2,y0+0.09,0.002,x1-x0,0.18,0.015,getMaterial('deckTeak'));
       box(g,'TeakBorder',(x0+x1)/2,y1-0.09,0.002,x1-x0,0.18,0.015,getMaterial('deckTeak'));}
@@ -94,7 +109,9 @@ export function buildBaseShell(){
   }
   // --- furniture proxies (Part1 hero read; Part2 GLBs replace per zone) ---
   // Drawing: TV west, curved sectional centre, dining east (NO pendant)
-  box(root,'TVWall',7.0,7.4,0,0.22,3.4,1.0,TV); box(root,'MediaConsole',7.35,7.4,0,0.45,2.8,0.42,WALNUT);
+  box(root,'TVWall',7.0,7.4,0,0.22,3.4,1.0,DARK); box(root,'TVScreen',7.13,7.4,0.22,0.04,2.6,0.62,TV);
+  box(root,'MediaConsole',7.35,7.4,0,0.45,2.8,0.42,WALNUT);
+  box(root,'MediaConsoleTopNero',7.35,7.4,0.42,0.47,2.84,0.04,DARK);
   box(root,'Kaleen',9.3,7.4,0.01,3.5,3.0,0.025,RUGM);
   box(root,'SectionalBack',9.3,8.55,0.1,3.1,0.75,0.62,CREAM); box(root,'SectionalSeat',9.3,7.95,0.08,3.1,0.75,0.42,CREAM);
   box(root,'SectionalChaise',10.65,7.15,0.08,0.85,1.9,0.42,CREAM);
@@ -103,20 +120,34 @@ export function buildBaseShell(){
   cyl(root,'DiningTable',12.35,7.55,0.55,0.85,0.09,MARBLE,0.72,1.45);
   box(root,'DiningBase',12.35,7.55,0,0.55,1.5,0.55,WALNUT); chairsAround(root,12.35,7.55);
   // Foyer + puja (empty)
-  box(root,'DoubleDoorL',9.52,0.5,0,0.58,0.1,1,WALNUT); box(root,'DoubleDoorR',10.13,0.5,0,0.58,0.1,1,WALNUT);
-  box(root,'FoyerConsole',8.55,2.2,0.35,0.35,1.6,0.12,MARBLE); box(root,'FoyerRug',9.8,2.1,0.01,1.5,2.2,0.025,RUGM);
-  box(root,'PujaJaali',7.55,2.3,0,0.12,1.6,1,JAALI); box(root,'PujaDrawerEmpty',7.95,2.3,0,0.55,1.3,0.55,WALNUT);
+  // Foyer south double door: hinged pivots at opening x9.2..10.45, y0.45 (Part 5 animated)
+  const doorLeafL=new THREE.Group();doorLeafL.name='Door_Leaf_L_Pivot';
+  doorLeafL.position.set(9.2,0,-0.45);root.add(doorLeafL);
+  box(doorLeafL,'Door_Leaf_L',0.3125,0,0,0.6,0.08,1,WALNUT);
+  box(doorLeafL,'DoorHandleL',0.55,0.07,0.4,0.04,0.04,0.3,BRASS);
+  const doorLeafR=new THREE.Group();doorLeafR.name='Door_Leaf_R_Pivot';
+  doorLeafR.position.set(10.45,0,-0.45);root.add(doorLeafR);
+  box(doorLeafR,'Door_Leaf_R',-0.3125,0,0,0.6,0.08,1,WALNUT);
+  box(doorLeafR,'DoorHandleR',-0.55,0.07,0.4,0.04,0.04,0.3,BRASS);
+  cutaway.push(doorLeafL,doorLeafR);
+  box(root,'FoyerConsoleBase',8.55,2.2,0,0.32,1.55,0.36,WALNUT);
+  box(root,'FoyerConsole',8.55,2.2,0.36,0.38,1.65,0.08,MARBLE); // light Statuario, not nero
+  box(root,'FoyerRug',9.8,2.1,0.01,1.5,2.2,0.025,RUGM);
+  box(root,'PujaJaali',7.55,2.3,0,0.12,1.6,1,JAALI);
+  box(root,'PujaDrawerEmpty',7.95,2.3,0,0.55,1.3,0.52,WALNUT);
+  box(root,'PujaDrawerTopEmpty',7.95,2.3,0.52,0.58,1.34,0.05,MARBLE); // EMPTY top, no diya/items
   // Kitchen: island+stools, counters, pantry
   box(root,'KitchenIsland',4.1,2.25,0,2.7,1.05,0.92,MARBLE);
   for(let i=0;i<4;i++)cyl(root,'IslandStool',3.15+i*0.65,1.45,0,0.27,0.65,CREAM);
-  box(root,'KitchenCounters',4.1,3.8,0,5.6,0.65,0.92,WALNUT); box(root,'ApplianceTower',7.55,3.55,0,0.9,0.9,1,DARK);
+  box(root,'KitchenCounters',4.1,3.8,0,5.6,0.65,0.92,WALNUT); box(root,'ApplianceTower',7.55,3.55,0,0.9,0.9,1,WALNUT);
   box(root,'PantryShelving',0.55,2.3,0,0.7,3.0,1,WALNUT); box(root,'BreakfastTable',6.9,1.35,0,1.2,0.8,0.72,MARBLE);
   // Deck/pool
-   box(root,'PoolTileBed',11.9,12.35,0.02,3.6,1.9,0.28,POOLTILE); box(root,'PoolCoping',11.9,12.35,0,3.9,2.15,0.06,getMaterial('travertineCoping'));
-  box(root,'PoolWater',11.9,12.35,0.24,3.55,1.85,0.05,POOL);
+  box(root,'PoolCoping',11.9,12.35,0,3.9,2.15,0.06,getMaterial('travertineCoping'));
+  box(root,'PoolTileBed',11.9,12.35,0.06,3.6,1.9,0.12,POOLTILE);
+  box(root,'PoolWater',11.9,12.35,0.19,3.55,1.85,0.05,POOL).castShadow=false;
   for(let i=0;i<6;i++)box(root,'PergolaSlat',7.6+i*0.32,12.3,1.0,0.14,2.4,0.08,WALNUT);
   box(root,'DeckSofa',8.35,11.55,0.05,2.2,0.85,0.55,CREAM);
-  cyl(root,'Lounger1',10.1,11.2,0.05,0.4,0.32,WHITE,1,1.9); cyl(root,'Lounger2',11.1,11.2,0.05,0.4,0.32,WHITE,1,1.9);
+  cyl(root,'Lounger1',10.9,10.9,0.05,0.4,0.32,WHITE,1.9,1); cyl(root,'Lounger2',12.7,10.9,0.05,0.4,0.32,WHITE,1.9,1); // fully inside DeckPool
   for(const [x,y] of [[7.2,13.3],[9.8,13.35],[13.9,13.3],[14,10.8],[7.1,10.8]] as const){cyl(root,'Planter',x,y,0,0.34,0.75,PLANTER);cyl(root,'Foliage',x,y,0.7,0.42,0.55,GREEN);}
   // Bedrooms / baths / closets
   bed(root,16.9,8.9); bed(root,16.9,2.45); bed(root,3.1,8.85,Math.PI/2);
@@ -139,15 +170,35 @@ export function buildBaseShell(){
   box(gaming,'GamingArmrestL_flush',gx-0.83,gy,0.05,0.2,0.92,0.72,CREAM); // extends to base, top slopes in GLB
   box(gaming,'GamingArmrestR_flush',gx+0.83,gy,0.05,0.2,0.92,0.72,CREAM);
   box(gaming,'GamingTVWall',gx,gy+1.42,0,1.8,0.16,1,TV);
-  box(gaming,'GamingConsole',gx,gy+1.12,0,1.85,0.42,0.45,WALNUT);
+  box(gaming,'GamingConsole',gx,gy+1.12,0,1.85,0.42,0.42,WALNUT);
+  box(gaming,'GamingConsoleTopNero',gx,gy+1.12,0.42,1.88,0.45,0.04,DARK);
+  const gamingLedMat=new THREE.MeshStandardMaterial({color:0x2a1a44,emissive:0x8866ff,emissiveIntensity:.7,roughness:.4});
+  box(gaming,'GamingLED',gx,gy+1.3,0.9,1.7,0.05,0.05,gamingLedMat);
   cyl(gaming,'GamingSideTable',gx+1.18,gy,0,0.2,0.56,DARK);
   // brass/glass/LED accents so metals+emissives read in hero view
   box(root,'BrassTrim',9.25,7.05,0.44,1.5,0.06,0.04,BRASS);
-  box(root,'DeckGlassRail',11.9,13.55,0.05,6.5,0.05,0.75,GLASS);
+  cutaway.push(box(root,'DeckGlassRail',11.9,13.55,0.05,6.5,0.05,0.75,GLASS));
+  // Drawing <-> Deck north sliding glass (opening x8.4..12.6 @ y10.35): centre pair slides +-1.15
+  fixedGlass('SlidingGlass_DeckFixedL',8.925,10.35,1.05,0.05);
+  fixedGlass('SlidingGlass_DeckFixedR',12.075,10.35,1.05,0.05);
+  slider('SlidingGlass_DeckL',9.975,10.35,1.05,0.05,'x',-1,1.15);
+  slider('SlidingGlass_DeckR',11.025,10.35,1.05,0.05,'x',1,1.15);
+  // Balcony sliders +-0.75 (Bed3 north, Master north/east, Junior east)
+  slider('SlidingGlass_Bed3L',2.7,10.65,0.6,0.05,'x',-1,0.75);
+  slider('SlidingGlass_Bed3R',3.3,10.65,0.6,0.05,'x',1,0.75);
+  slider('SlidingGlass_MasterNL',16.15,10.7,0.7,0.05,'x',-1,0.75);
+  slider('SlidingGlass_MasterNR',16.85,10.7,0.7,0.05,'x',1,0.75);
+  slider('SlidingGlass_MasterEL',19.2,8.45,0.05,0.5,'z',1,0.75);
+  slider('SlidingGlass_MasterER',19.2,8.95,0.05,0.5,'z',-1,0.75);
+  slider('SlidingGlass_JuniorEL',19.2,2.05,0.05,0.5,'z',1,0.75);
+  slider('SlidingGlass_JuniorER',19.2,2.55,0.05,0.5,'z',-1,0.75);
   box(root,'LivingLED',7.25,7.4,0.95,0.06,3.2,0.05,LED);
   box(root,'KitchenLED',4.1,3.45,0.95,5.4,0.05,0.05,LED);
   box(root,'PoolLightStrip',11.9,11.45,0.1,3.4,0.06,0.08,getMaterial('poolLight'));
   void COGNAC; void SOIL;
+  const foliage:THREE.Mesh[]=[];
+  root.traverse(o=>{if(o instanceof THREE.Mesh&&(o.name==='Foliage'||o.name==='GardenFoliage'))foliage.push(o);});
+  root.userData.part5={doorLeafL,doorLeafR,sliders,cutaway,foliage,gamingLedMat} as Part5Refs;
   mergeStatic(root);
   return root;
 }
@@ -156,7 +207,7 @@ export const CELL_COUNT=CELLS.length;
 /** Merge repeated static proxies by name+material to stay under draw-call budget. */
 function mergeStatic(root:THREE.Group){
   const MERGE=new Set(['Wall','WallCap','AOSkirt','MasterChairProxy','MasterChairBack','PergolaSlat',
-    'Planter','Foliage','GardenPlanter','GardenFoliage','IslandStool','TeakBorder']);
+    'Planter','GardenPlanter','IslandStool','TeakBorder','CellFoundation']);
   root.updateMatrixWorld(true);
   const invRoot=new THREE.Matrix4().copy(root.matrixWorld).invert();
   const groups=new Map<string,THREE.Mesh[]>();

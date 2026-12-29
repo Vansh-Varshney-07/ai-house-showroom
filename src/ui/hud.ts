@@ -2,11 +2,12 @@ export interface HudCallbacks{
   onPreset?:(label:string)=>void;onTour?:()=>void;onTourPrev?:()=>void;
   onTourNext?:()=>void;onTourPlay?:()=>void;onTourLoop?:()=>void;
   onLighting?:(m:string)=>void;onCurtains?:()=>void;onStyle?:(s:string)=>void;
-  onMode?:(m:string)=>void;onPhotoreal?:()=>void}
+  onMode?:(m:string)=>void;onPhotoreal?:()=>void;onCutaway?:()=>void}
 export interface HudApi{
   setActivePreset:(label:string|null)=>void;
   setTour:(status:string,index:number,count:number,label:string,progress:number,loop:boolean)=>void;
-  setMode:(m:string)=>void; setMood:(m:string)=>void; toast:(msg:string)=>void;}
+  setMode:(m:string)=>void; setMood:(m:string)=>void; toast:(msg:string)=>void;
+  setDoors:(open:boolean)=>void; setCutaway:(h:number)=>void; setConcept:(c:string,title:string)=>void;}
 const PRESETS=['Top-Down 2D Plan','Isometric Cutaway','Foyer Entrance','Puja Room','Grand Living & Dining','Deck & Pool','Master Suite','Junior Suite','Kitchen & Pantry','Bed 3 & Gaming','Baths & Closets'];
 export function createHud(cb:HudCallbacks={}):HudApi{
   const el=(html:string)=>{const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild as HTMLElement;};
@@ -17,8 +18,9 @@ export function createHud(cb:HudCallbacks={}):HudApi{
     el('<div class="card" id="hint">Drag to Orbit · Scroll to Zoom · Tap any room to explore</div>'),
     el(`<div class="card" id="toolbar">
       <button data-light="DAY">☀ DAY</button><button data-light="GOLDEN" class="active">GOLDEN (ACTIVE)</button><button data-light="NIGHT">☾ NIGHT</button>
-      <button id="curtains">▭ OPEN / ▭ CLOSE</button>
-      <select id="style"><option>CONCEPT 2: MODERN ITALIAN OPULENCE</option><option>MINIMAL LIGHT</option><option>DARK MOODY</option></select>
+      <button id="curtains">DOORS: CLOSED</button>
+      <button id="cutaway" title="Wall cutaway height">WALL 1.0m</button>
+      <select id="style"><option value="c2">CONCEPT 2: MODERN ITALIAN OPULENCE</option><option value="c1">CONCEPT 1: WARM TRAVERTINE MINIMAL</option><option value="c3">CONCEPT 3: MIDNIGHT NERO LUXE</option></select>
       <button data-mode="WALK">WALK MODE (WASD)</button><button data-mode="ORBIT" class="active">ORBIT MODE</button>
       <button id="photoreal">PHOTOREAL (R) — BLENDER CYCLES VIEW</button></div>`),
     el('<div class="card" id="toast" style="display:none"></div>'));
@@ -40,7 +42,12 @@ export function createHud(cb:HudCallbacks={}):HudApi{
       const k=x.dataset.light!;x.classList.toggle('active',k===m);
       x.textContent=(k==='DAY'?'☀ DAY':k==='NIGHT'?'☾ NIGHT':'GOLDEN')+(k===m?' (ACTIVE)':'');});},
     toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';
-      setTimeout(()=>t.style.display='none',3200);}};
+      setTimeout(()=>t.style.display='none',3200);},
+    setDoors(open){const b=$('curtains');b.textContent=open?'DOORS: OPEN':'DOORS: CLOSED';
+      b.classList.toggle('active',open);},
+    setCutaway(h){$('cutaway').textContent=`WALL ${h.toFixed(h<1?2:1)}m`;},
+    setConcept(c,title){($('style') as HTMLSelectElement).value=c;
+      const t=document.querySelector('#title .concept');if(t)t.textContent=title;}};
   document.querySelectorAll<HTMLElement>('[data-preset]').forEach(b=>
     b.onclick=()=>cb.onPreset?.(b.dataset.preset!));
   document.querySelectorAll<HTMLElement>('[data-light]').forEach(b=>
@@ -52,11 +59,10 @@ export function createHud(cb:HudCallbacks={}):HudApi{
   $('tourNext').onclick=()=>cb.onTourNext?.();
   $('tourPlay').onclick=()=>cb.onTourPlay?.();
   $('tourLoop').onclick=()=>cb.onTourLoop?.();
-  let doorsOpen=false;
-  $('curtains').onclick=()=>{doorsOpen=!doorsOpen;
-    $('curtains').classList.toggle('active',doorsOpen);
-    dispatchEvent(new CustomEvent('showroom:doorsToggle',{detail:{doorsOpen}}));
+  $('curtains').onclick=()=>{
+    dispatchEvent(new CustomEvent('showroom:doorsToggle')); // DoorController owns state
     cb.onCurtains?.();};
+  $('cutaway').onclick=()=>cb.onCutaway?.();
   $('photoreal').onclick=()=>cb.onPhotoreal?.();
   ($('style') as HTMLSelectElement).onchange=e=>
     cb.onStyle?.((e.target as HTMLSelectElement).value);

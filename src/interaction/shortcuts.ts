@@ -14,10 +14,11 @@ export function installShortcuts(h:ShortcutHandlers){
       case 'r':h.photoreal();break;
       case ' ':e.preventDefault();h.toggleTour();break;
       case 'escape':h.escape();break;}});}
-export function readHash():{view?:string;mood?:string}{
+export function readHash():{view?:string;mood?:string;concept?:string;doors?:string;walls?:string}{
   const q=new URLSearchParams(location.hash.replace(/^#/,''));
   const s=new URLSearchParams(location.search);
-  return{view:q.get('view')??s.get('view')??undefined,
-         mood:(q.get('mood')??s.get('mood')??undefined)?.toLowerCase()};}
-export function writeHash(view:string,mood:string){
-  history.replaceState(null,'',`#view=${view}&mood=${mood.toLowerCase()}`);}
+  const get=(k:string)=>q.get(k)??s.get(k)??undefined;
+  return{view:get('view'),mood:get('mood')?.toLowerCase(),concept:get('concept')?.toLowerCase(),
+         doors:get('doors')?.toLowerCase(),walls:get('walls')};}
+export function writeHash(view:string,mood:string,concept='c2'){
+  history.replaceState(null,'','#view='+view+'&mood='+mood.toLowerCase()+'&concept='+concept);}

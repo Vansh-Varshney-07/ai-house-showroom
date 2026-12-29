@@ -4,7 +4,11 @@ import {buildBaseShell} from './scene/baseShell';
 import {createHud} from './ui/hud';
 import {createLoadingScreen,setLoadingProgress,hideLoadingScreen} from './ui/loadingScreen';
 import {getStats,loadZone} from './engine/assetLoader';
-import {tickPoolWater} from './materials/materialLibrary';
+import {setOrthoEnvDamp,tickEnvDamp} from './materials/materialLibrary';
+import {DoorController} from './interaction/doorController';
+import {CutawayController} from './interaction/cutawayController';
+import {ConceptSwitcher,CONCEPTS} from './interaction/conceptSwitcher';
+import {AmbientMotion} from './scene/ambientMotion';
 import {textureCacheSize} from './materials/proceduralTextures';
 import type {Mood} from './scene/lightingRig';
 import {CameraRig} from './camera/cameraRig';
@@ -23,8 +27,13 @@ const rig=new CameraRig(camera,controls,postFX);
 const tour=new TourPlayer(rig);
 const walk=new WalkController(rig,renderer.domElement);
 const picker=new RoomPicker(scene,apartmentRoot,()=>rig.getActiveCamera(),renderer.domElement);
+const doors=new DoorController(apartmentRoot);
+const cutaway=new CutawayController(apartmentRoot);
+const concepts=new ConceptSwitcher();
 let mood:Mood='GOLDEN';
-const syncHash=()=>writeHash(rig.activePreset,mood);
+const ambient=new AmbientMotion(apartmentRoot,()=>mood);
+rig.onOrthoChange=on=>setOrthoEnvDamp(on);
+const syncHash=()=>writeHash(rig.activePreset,mood,concepts.concept);
 const photoreal=()=>{dispatchEvent(new CustomEvent('showroom:photorealToggle'));
   hud.toast('Photoreal Cycles comparison unlocks in the Blender Export stage');};
 function goPreset(id:string,instant=false){
@@ -41,12 +50,18 @@ const hud=createHud({
   onTourPlay:()=>tour.togglePlay(),onTourLoop:()=>tour.toggleLoop(),
   onLighting:m=>{mood=m as Mood;lighting.setMood(mood);syncHash();},
   onMode:m=>m==='WALK'?enterWalk():exitWalk(),
+  onCutaway:()=>{cutaway.cycle();},
+  onStyle:c=>concepts.set(c),
   onPhotoreal:photoreal});
+doors.onChange=open=>{hud.setDoors(open);walk.setDoorBlocks(doors.collisionBlocks());};
+walk.setDoorBlocks(doors.collisionBlocks());
+cutaway.onChange=h=>hud.setCutaway(h);
+concepts.onChange=c=>{hud.setConcept(c,CONCEPTS[c].title);syncHash();};
 tour.onState=()=>{hud.setTour(tour.status,tour.index,tour.stopCount,
   tour.stopLabel,tour.dwellProgress,tour.loop);
   if(tour.status!=='IDLE'){const p=presetById(
     ['foyer','puja','living-dining','deck-pool','master-suite','kitchen','isometric'][tour.index]);
-    if(p){hud.setActivePreset(p.label);writeHash(p.id,mood);}}};
+    if(p){hud.setActivePreset(p.label);writeHash(p.id,mood,concepts.concept);}}};
 rig.onUserInterrupt=()=>tour.pause();
 picker.onPick=cellId=>{tour.pause();const p=presetForCell(cellId);
   rig.goTo(p);hud.setActivePreset(p.hud?p.label:null);
@@ -62,6 +77,9 @@ installShortcuts({
 const link=readHash();
 if(link.mood&&['day','golden','night'].includes(link.mood)){
   mood=link.mood.toUpperCase() as Mood;lighting.setMood(mood);hud.setMood(mood);}
+if(link.concept)concepts.set(link.concept);
+if(link.doors==='open')doors.setOpen(true,true);
+if(link.walls){const h=parseFloat(link.walls);if([0.12,1,2.6].includes(h))cutaway.setHeight(h,true);}
 const qPreset=new URLSearchParams(location.search).get('preset');
 const startView=link.view??(qPreset?presetByLabel(qPreset)?.id:undefined);
 if(startView==='walk'){enterWalk();}
@@ -71,11 +89,17 @@ setLoadingProgress(90,'Ready');
 const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
   walk.update(dt);rig.update(dt);tour.update(dt);picker.update(dt);
-  lighting.update(dt);tickPoolWater(dt);postFX.render(dt);});
+  doors.update(dt);cutaway.update(dt);ambient.update(dt);tickEnvDamp(dt);
+  lighting.update(dt);postFX.render(dt);});
 hideLoadingScreen();
 (window as any).__SHOWROOM_DEBUG__={scene,camera,controls,apartmentRoot,
   setLoadingProgress,hideLoadingScreen,rig,tour,walk,picker,
   loadZone:(id:string)=>loadZone(id,apartmentRoot),getStats:()=>getStats(renderer,scene),
+  doors,cutaway,concepts,ambient,
+  getPart5State:()=>({doorsOpen:doors.isOpen,doorProgress:+doors.progress.toFixed(3),
+    cutawayHeight:+cutaway.height.toFixed(3),cutawayTarget:cutaway.target,
+    concept:concepts.concept,reducedMotion:ambient.reducedMotion,
+    exposure:renderer.toneMappingExposure}),
   setMood:(m:Mood)=>{mood=m;lighting.setMood(m);hud.setMood(m);},lighting,postFX,
   goPreset:(id:string)=>goPreset(id),
   getCameraState:()=>({...rig.state(),tourStatus:tour.status,tourIndex:tour.index,

@@ -10,6 +10,7 @@ export class CameraRig{
   ortho:THREE.OrthographicCamera; active:THREE.Camera;
   mode:'PERSP'|'ORTHO'|'WALK'='PERSP'; activePreset='isometric';
   onUserInterrupt:(()=>void)|null=null; onPresetChange:((id:string)=>void)|null=null;
+  onOrthoChange:((ortho:boolean)=>void)|null=null;
   private flight:Flight|null=null; walkActive=false;
   constructor(public persp:THREE.PerspectiveCamera,public controls:OrbitControls,
               private postFX:PostFX){
@@ -37,7 +38,7 @@ export class CameraRig{
     (this.controls as any).object=this.active;
     this.controls.enableRotate=!on;
     this.controls.minZoom=on?0.65:0;this.controls.maxZoom=on?4.5:Infinity;
-    this.postFX.setActiveCamera(this.active,on);this.controls.update();}
+    this.postFX.setActiveCamera(this.active,on);this.onOrthoChange?.(on);this.controls.update();}
   /** Fly to preset; returns flight seconds (tour dwell scheduling). */
   goTo(preset:Preset,instant=false):number{
     this.activePreset=preset.id;this.onPresetChange?.(preset.id);

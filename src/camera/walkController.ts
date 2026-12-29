@@ -56,6 +56,9 @@ export class WalkController{
   onExit:(()=>void)|null=null;
   private keys=new Set<string>(); private vel=new THREE.Vector2();
   private walls=buildWalls(); private dpad:HTMLElement|null=null;
+  private doorBlocks:Seg[]=[];
+  /** Part 5: closed foyer double door blocks exit; open lets player pass. */
+  setDoorBlocks(blocks:Seg[]){this.doorBlocks=blocks;}
   private dragging=false; private lastX=0; private lastY=0;
   constructor(private rig:CameraRig,private canvas:HTMLCanvasElement){
     addEventListener('keydown',e=>{if(this.active)this.keys.add(e.key.toLowerCase());});
@@ -125,7 +128,7 @@ export class WalkController{
     this.collide();this.pos.y=1.62;this.apply();}
   private collide(){
     const R=0.28;
-    for(let iter=0;iter<2;iter++)for(const s of this.walls){
+    for(let iter=0;iter<2;iter++)for(const s of [...this.walls,...this.doorBlocks]){
       const dx=s.bx-s.ax,dz=s.bz-s.az,len2=dx*dx+dz*dz||1e-6;
       let t=((this.pos.x-s.ax)*dx+(this.pos.z-s.az)*dz)/len2;
       t=THREE.MathUtils.clamp(t,0,1);

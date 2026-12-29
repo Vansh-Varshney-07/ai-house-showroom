@@ -60,12 +60,12 @@ const grout=(u:number,v:number,n:number,w:number)=>{const fx=Math.abs((u*n)%1-.5
 
 /** 1. Statuario marble 1024, 2x2 slabs per repeat */
 export const marbleStatuarioTile=()=>makeSet('marbleStatuario',1024,11,.22,.18,.5,rng=>{
-  const n=fbm(rng),n2=fbm(rng),base=hex('#f2ede3'),soft=hex('#e2dbd0'),vein=hex('#9f9585'),pale=hex('#d8d0c2');
+  const n=fbm(rng),n2=fbm(rng),base=hex('#dfd8cb'),soft=hex('#cfc6b6'),vein=hex('#8d8272'),pale=hex('#c9bfae');
   return(u,v)=>{const warp=n(u,v)*1.6,veinField=Math.abs(Math.sin((u*3+v*1.4+warp)*Math.PI));
-    const veinAmt=Math.pow(1-veinField,14),paleAmt=Math.pow(1-Math.abs(Math.sin((u*1.5-v+warp)*Math.PI)),5)*.5;
+    const veinAmt=Math.pow(1-veinField,10),paleAmt=Math.pow(1-Math.abs(Math.sin((u*1.5-v+warp)*Math.PI)),5)*.5;
     const slab=((Math.floor(u*2)+Math.floor(v*2)*2)%4)*.012,g=grout(u,v,2,.004);
-    let c=mix(base,soft,n2(u,v)*.55+slab);c=mix(c,pale,paleAmt);c=mix(c,vein,veinAmt*.75);
-    c=mix(c,hex('#b5ab9c'),g*.8);return[...c,.72-veinAmt*.25-g*.45] as [number,number,number,number];};});
+    let c=mix(base,soft,n2(u,v)*.55+slab);c=mix(c,pale,paleAmt);c=mix(c,vein,veinAmt*.92);
+    c=mix(c,hex('#9d9282'),g*.85);return[...c,.72-veinAmt*.25-g*.45] as [number,number,number,number];};});
 export const marbleNero=()=>makeSet('marbleNero',512,12,.2,.16,.6,rng=>{
   const n=fbm(rng),base=hex('#18191e'),vein=hex('#cbc2b0'),gold=hex('#d4b16e');
   return(u,v)=>{const w=n(u,v)*2,f=Math.abs(Math.sin((u*2.2+v*3+w)*Math.PI));
@@ -82,43 +82,55 @@ function plankFn(tones:string[],rows:number,seedShift=0){
       let c=mix(tone,hex('#2e2016'),rings*.28+grain(u,v)*.12);
       c=mix(c,hex('#1e1812'),Math.max(seam,joint)*.85);
       return[...c,.78-rings*.12-Math.max(seam,joint)*.55] as [number,number,number,number];};};}
-export const walnutPlank=()=>makeSet('walnutPlank',512,21,.5,.3,.9,plankFn(['#8a6a4e','#7d5f45','#96755a','#86664a'],6));
-export const deckTeakPlank=()=>makeSet('deckTeak',512,22,.64,.34,1.2,plankFn(['#8b6a4b','#9e7c59','#ac8965','#7c5d41'],10));
-export const herringboneWalnut=()=>makeSet('herringbone',512,23,.48,.3,1,rng=>{
-  const n=fbm(rng),tones=['#8a684c','#77563d','#97755a','#81603f'].map(hex);
-  return(u,v)=>{const s=6,x=u*s,y=v*s,diag=((Math.floor(x+y)+Math.floor(x-y))%2+2)%2;
-    const along=diag?(x+y)%1:(x-y)%1,across=diag?(x-y)%1:(x+y)%1;
-    const seam=Math.min(along,1-along)<.03||Math.min(across,1-across)<.03?1:0;
-    const id=Math.abs(Math.floor(x+y)*7+Math.floor(x-y)*13)%4;
-    const rings=.5+.5*Math.sin((across*6+n(u,v)*2)*Math.PI*2);
-    let c=mix(tones[id],hex('#33241a'),rings*.3+(diag?.06:0));c=mix(c,hex('#201812'),seam*.8);
-    return[...c,.78-rings*.12-seam*.5] as [number,number,number,number];};});
+export const walnutPlank=()=>makeSet('walnutPlank',512,21,.5,.3,.9,plankFn(['#664a35','#573e2c','#76573f','#5f4430'],6));
+export const deckTeakPlank=()=>makeSet('deckTeak',512,22,.64,.34,1.2,plankFn(['#6b4c32','#7a5638','#8a6544','#63452c'],10));
+/** True interlocking herringbone: 16x64px planks (1:4) on 512 canvas, span 1.8m.
+ * Tiling derived from staircase lattice shifts (-1,1)/(5,3) in plank-width units:
+ * H plank in row n starts at x=-n (mod 8), length 4; else V plank in column c
+ * starts at y=4-c (mod 8). Canvas = 32 units, both axes are lattice vectors -> seamless. */
+export const herringboneWalnut=()=>makeSet('herringbone',512,23,.67,.68,1.1,rng=>{
+  const n=fbm(rng),grain=noiseGrid(rng,96);
+  const tones=['#6f5038','#5e422e','#7b5b41','#523927'].map(hex);
+  const hash=(a:number,b:number,c:number)=>{let h=(a*374761393+b*668265263+c*2246822519)>>>0;
+    h=(h^(h>>13))*1274126177>>>0;return((h^(h>>16))>>>0)/4294967296;};
+  return(u,v)=>{const X=u*32,Y=v*32,row=Math.floor(Y),fx=((X+row)%8+8)%8;
+    let along:number,across:number,tone:[number,number,number],seedA:number,seedB:number,horiz:boolean;
+    if(fx<4){horiz=true;along=fx;across=Y-row;seedA=row;seedB=Math.floor((X+row)/8);}
+    else{horiz=false;const col=Math.floor(X),fy=((Y+4-col)%8+8)%8;
+      along=fy;across=X-col;seedA=col;seedB=Math.floor((Y+4-col)/8);}
+    tone=tones[Math.floor(hash(seedA,seedB,horiz?1:2)*4)];
+    const edge=Math.min(along,4-along,across,1-across);
+    const seam=edge<.055?1:0;
+    const rings=.5+.5*Math.sin((across*5+n(u,v)*1.6+hash(seedB,seedA,3)*2)*Math.PI*2);
+    let c=mix(tone,hex('#2d1e14'),rings*.26+grain(u,v)*.14);
+    c=mix(c,hex('#2d1e14'),seam*.92);
+    return[...c,seam?.25:.78-rings*.1] as [number,number,number,number];};});
 export const boucleWeave=()=>makeSet('boucle',256,31,.96,.07,1.6,rng=>{
-  const n=noiseGrid(rng,48),n2=noiseGrid(rng,96),base=hex('#e8e0d2'),dark=hex('#c8beb0'),lite=hex('#f8f2e6');
+  const n=noiseGrid(rng,48),n2=noiseGrid(rng,96),base=hex('#dad1c2'),dark=hex('#b3a795'),lite=hex('#e6ddcd');
   return(u,v)=>{const loop=Math.sin(u*Math.PI*2*36)*Math.sin(v*Math.PI*2*36);
     const t=.5+.5*loop,c=mix(dark,mix(base,lite,t*.5),.35+n(u,v)*.5);
     return[...c,.35+t*.45+n2(u,v)*.2] as [number,number,number,number];};});
 export const wovenRug=()=>makeSet('rug',512,32,.98,.04,1,rng=>{
-  const n=noiseGrid(rng,64),base=hex('#cec2af'),dark=hex('#a99a83');
+  const n=noiseGrid(rng,64),base=hex('#c2b49c'),dark=hex('#9c8c72');
   return(u,v)=>{const weave=(Math.floor(u*96)+Math.floor(v*96))%2;
     const border=Math.min(u,v,1-u,1-v)<.045?1:0;
     let c=mix(base,dark,weave*.45+n(u,v)*.3);if(border)c=mix(c,hex('#7f6d5a'),.85);
     return[...c,.55+weave*.2] as [number,number,number,number];};});
 export const travertineStoneTile=()=>makeSet('travertine',512,41,.42,.24,.7,rng=>{
-  const n=fbm(rng),pores=noiseGrid(rng,96),base=hex('#ded6c8'),band=hex('#cbc2b3');
+  const n=fbm(rng),pores=noiseGrid(rng,96),base=hex('#d3c8b6'),band=hex('#bfb3a0');
   return(u,v)=>{const bands=.5+.5*Math.sin((v*22+n(u,v)*3)*Math.PI);
     const pore=pores(u,v)>.93?1:0,g=grout(u,v,2,.01);
     let c=mix(base,band,bands*.4+n(u,v)*.25);c=mix(c,hex('#b5ab9c'),Math.max(g,pore*.7));
     return[...c,.74-bands*.08-g*.45-pore*.3] as [number,number,number,number];};});
 export const poolMosaic=()=>makeSet('poolMosaic',256,51,.26,.18,.8,rng=>{
-  const tones=['#2997ad','#35a7b9','#46bdd0','#2185a3'].map(hex),cellTone=Array.from({length:144},()=>rng());
+  const tones=['#1d7e96','#2ca0b8','#238aa5','#35aec4'].map(hex),cellTone=Array.from({length:144},()=>rng());
   return(u,v)=>{const cx=Math.floor(u*12),cy=Math.floor(v*12),g=grout(u,v,12,.06);
-    let c=tones[Math.floor(cellTone[cy*12+cx]*4)];c=mix(c,hex('#bce7ee'),g);
+    let c=tones[Math.floor(cellTone[cy*12+cx]*4)];c=mix(c,hex('#9fdde8'),g*.85);
     return[...c,.75-g*.4] as [number,number,number,number];};});
 export const waterNormalSet=()=>makeSet('water',256,52,.06,.05,.8,rng=>{
-  const n=fbm(rng),base=hex('#39b8d4');
+  const n=fbm(rng),base=hex('#1f8fa8');
   return(u,v)=>{const ripple=.5+.5*Math.sin((u*8+v*5+n(u,v)*4)*Math.PI*2);
-    return[...mix(base,hex('#7fd8ea'),ripple*.35),.4+ripple*.5] as [number,number,number,number];};});
+    return[...mix(base,hex('#5fc3d4'),ripple*.35),.4+ripple*.5] as [number,number,number,number];};});
 export const jaaliBacklit=()=>makeSet('jaali',512,61,.52,.2,1,rng=>{
   const n=fbm(rng);
   return(u,v)=>{const x=(u*6)%1-.5,y=(v*6)%1-.5,d=Math.abs(x)+Math.abs(y);
@@ -127,8 +139,8 @@ export const jaaliBacklit=()=>makeSet('jaali',512,61,.52,.2,1,rng=>{
     const c=lattice?hex('#8a6a34'):glow;
     return[...c,lattice?.9:.35] as [number,number,number,number];};});
 export const wallPlaster=()=>makeSet('plaster',256,71,.93,.08,.35,rng=>{
-  const n=fbm(rng),base=hex('#f2ede4');
-  return(u,v)=>{const t=n(u,v);return[...mix(base,hex('#e4dccf'),t*.5),.6+t*.25] as [number,number,number,number];};});
+  const n=fbm(rng),base=hex('#e3dcd0');
+  return(u,v)=>{const t=n(u,v);return[...mix(base,hex('#d5ccbd'),t*.5),.6+t*.25] as [number,number,number,number];};});
 export const mossLawn=()=>makeSet('moss',256,72,.95,.05,1.1,rng=>{
   const n=noiseGrid(rng,72),n2=fbm(rng);
   return(u,v)=>{const t=n(u,v);return[...mix(hex('#3d5c34'),hex('#5d8a4c'),t*.7+n2(u,v)*.3),.4+t*.5] as [number,number,number,number];};});
@@ -136,14 +148,19 @@ export const brushedMetal=()=>makeSet('brushed',256,81,.28,.14,.3,rng=>{
   const n=noiseGrid(rng,128);
   return(u,v)=>{const streak=.5+.5*Math.sin(v*Math.PI*2*160+n(u,v)*2);
     const g=200+streak*40;return[g,g,g,.6+streak*.2] as [number,number,number,number];};});
-/** radial alpha contact shadow under slab */
+/** Soft dark contact shadow on fully transparent canvas (Part 5: no white slab).
+ * Alpha-only radial falloff; material colour black, depthWrite false, y=-0.16. */
 let contactTex:THREE.CanvasTexture|null=null;
 export function baseContactShadow(){
-  if(contactTex)return contactTex;const c=canvas(512),ctx=c.getContext('2d',{willReadFrequently:true})!;
-  const g=ctx.createRadialGradient(256,256,40,256,256,256);
-  g.addColorStop(0,'rgba(0,0,0,0.55)');g.addColorStop(.72,'rgba(0,0,0,0.32)');g.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=g;ctx.save();ctx.translate(256,256);ctx.scale(1,.72);ctx.translate(-256,-256);
-  ctx.fillRect(0,-120,512,752);ctx.restore();
+  if(contactTex)return contactTex;
+  const c=document.createElement('canvas');c.width=512;c.height=256;
+  const ctx=c.getContext('2d',{willReadFrequently:true})!;
+  ctx.clearRect(0,0,512,256); // rgba(0,0,0,0) everywhere first
+  ctx.save();ctx.translate(256,128);ctx.scale(1,.5);ctx.translate(-256,-256);
+  const g=ctx.createRadialGradient(256,256,30,256,256,256);
+  g.addColorStop(0,'rgba(6,12,20,0.55)');g.addColorStop(.68,'rgba(6,12,20,0.34)');
+  g.addColorStop(1,'rgba(6,12,20,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,512,512);ctx.restore();
   contactTex=new THREE.CanvasTexture(c);return contactTex;}
 /** clone a set's maps with own repeat (for non-floor use) */
 export function repeated(set:TextureSet,rx:number,ry=rx):TextureSet{

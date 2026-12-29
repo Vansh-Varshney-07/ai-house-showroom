@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "totalBytes": 8380132,
+  "packs": [
+    {
+      "id": "core-living-foyer-puja",
+      "url": "/models/core-living-foyer-puja.glb",
+      "tier": 0,
+      "sizeBytes": 1303416,
+      "triangles": 88404,
+      "blenderOrigin": [
+        6.06,
+        0.81,
+        0
+      ],
+      "threePosition": [
+        -3.9400000000000004,
+        0,
+        6.09
+      ],
+      "scale": 1.2,
+      "rotationY": 0,
+      "replacesProxyGroup": "core-living-foyer-puja",
+      "replacesCells": [
+        "Drawing",
+        "DrawingWest",
+        "EntranceFoyer"
+      ],
+      "status": "ready",
+      "sha256": "e8dc15dfbf8d1b36e06797c13a3ae5502dd77359cf5c60ff66a16289185625ec"
+    },
+    {
+      "id": "deck-pool",
+      "url": "/models/deck-pool.glb",
+      "tier": 1,
+      "sizeBytes": 668852,
+      "triangles": 53760,
+      "blenderOrigin": [
+        7.55,
+        10.42,
+        0
+      ],
+      "threePosition": [
+        -2.45,
+        0,
+        -3.5199999999999996
+      ],
+      "scale": 0.36,
+      "rotationY": 0,
+      "replacesProxyGroup": "deck-pool",
+      "replacesCells": [
+        "DeckPool"
+      ],
+      "status": "ready",
+      "sha256": "a46ea3ee9f08f622e304ae1e7a193fa60bfe73220abca09379c67a2d37be4c42"
+    },
+    {
+      "id": "kitchen-pantry",
+      "url": "/models/kitchen-pantry.glb",
+      "tier": 1,
+      "sizeBytes": 859764,
+      "triangles": 86518,
+      "blenderOrigin": [
+        0.05,
+        0.5,
+        0
+      ],
+      "threePosition": [
+        -9.95,
+        0,
+        6.4
+      ],
+      "scale": 0.64,
+      "rotationY": 0,
+      "replacesProxyGroup": "kitchen-pantry",
+      "replacesCells": [
+        "KitchenBlock"
+      ],
+      "status": "ready",
+      "sha256": "a7bc885af7033258b2ce4f16354622b01d74b70c40e25fcaabc5f50451616e74"
+    },
+    {
+      "id": "bed1-upper",
+      "url": "/models/bed1-upper.glb",
+      "tier": 1,
+      "sizeBytes": 1606604,
+      "triangles": 86485,
+      "blenderOrigin": [
+        14.61,
+        4.57,
+        0
+      ],
+      "threePosition": [
+        4.609999999999999,
+        0,
+        2.33
+      ],
+      "scale": 0.78,
+      "rotationY": 0,
+      "replacesProxyGroup": "bed1-upper",
+      "replacesCells": [
+        "Bedroom1",
+        "BathWardrobeEast"
+      ],
+      "status": "ready",
+      "sha256": "9869862edaf63cd306477417c50a2a1064eb7e9851ce40b3d53f3aa7d1db9099"
+    },
+    {
+      "id": "bed2-lower",
+      "url": "/models/bed2-lower.glb",
+      "tier": 2,
+      "sizeBytes": 777524,
+      "triangles": 56500,
+      "blenderOrigin": [
+        16.45,
+        2.3,
+        0
+      ],
+      "threePosition": [
+        6.449999999999999,
+        0,
+        4.6000000000000005
+      ],
+      "scale": 0.72,
+      "rotationY": 0,
+      "replacesProxyGroup": "bed2-lower",
+      "replacesCells": [
+        "Bedroom2"
+      ],
+      "status": "ready",
+      "sha256": "42943a1e0636c85ceaa315a81222e40325792276704094647343d9f1876c6e6c"
+    },
+    {
+      "id": "rooms-123",
+      "url": "/models/rooms-123.glb",
+      "tier": 2,
+      "sizeBytes": 1140312,
+      "triangles": 68012,
+      "blenderOrigin": [
+        12.05,
+        3.2,
+        0
+      ],
+      "threePosition": [
+        2.0500000000000007,
+        0,
+        3.7
+      ],
+      "scale": 0.58,
+      "rotationY": 0,
+      "replacesProxyGroup": "rooms-123",
+      "replacesCells": [
+        "Dressing",
+        "WardrobeSouth",
+        "WashroomSouth"
+      ],
+      "status": "ready",
+      "sha256": "5e49c70ea141e29ae845994ccdef614460c3b4f0b7cbcd565ff17b4c3108a25f"
+    },
+    {
+      "id": "bed3-gaming",
+      "url": "/models/bed3-gaming.glb",
+      "tier": 2,
+      "sizeBytes": 2023660,
+      "triangles": 84987,
+      "blenderOrigin": [
+        0.05,
+        6.95,
+        0
+      ],
+      "threePosition": [
+        -9.95,
+        0,
+        -0.04999999999999982
+      ],
+      "scale": 0.78,
+      "rotationY": 0,
+      "replacesProxyGroup": "bed3-gaming",
+      "replacesCells": [
+        "Bed3Block"
+      ],
+      "status": "ready",
+      "sha256": "75c8875daef290f92f4c948712ebbbea46eee1004991d31521beb75d3c41f138"
+    }
+  ]
+}

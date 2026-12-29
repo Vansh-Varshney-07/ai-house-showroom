@@ -1,26 +1,27 @@
 import * as THREE from 'three';
 import * as PT from './proceduralTextures';
+import {registerEnvMaterial,type ConceptId} from './materialLibrary';
 /** Part 3: 18 CELLS -> floor material, world-space metric UVs (u=x/span, v=y/span). */
 export interface FloorSpec{generator:string;spanM:number;roughness:number;notes:string}
 export const FLOOR_SPECS:Record<string,FloorSpec>={
   Drawing:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
   DrawingWest:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
   EntranceFoyer:{generator:'marbleStatuarioTile',spanM:2.4,roughness:.22,notes:'1.2m slabs'},
-  KitchenBlock:{generator:'herringboneWalnut',spanM:1.8,roughness:.48,notes:'45deg herringbone'},
-  Bedroom1:{generator:'walnutPlank',spanM:1.8,roughness:.5,notes:'E-W planks'},
-  Bedroom2:{generator:'walnutPlank',spanM:1.8,roughness:.5,notes:'E-W planks'},
-  Bed3Block:{generator:'walnutPlankWarm',spanM:1.8,roughness:.5,notes:'honey-walnut tint'},
-  DeckPool:{generator:'deckTeakPlank',spanM:1.6,roughness:.64,notes:'E-W slats'},
-  WashroomSouth:{generator:'travertineStoneTile',spanM:1.2,roughness:.42,notes:'0.6m tiles'},
-  BathWardrobeEast:{generator:'travertineStoneTile',spanM:1.2,roughness:.42,notes:'0.6m tiles'},
-  PassageWest:{generator:'travertineLight',spanM:1.6,roughness:.38,notes:'0.8m slabs'},
-  PassageSouth:{generator:'travertineLight',spanM:1.6,roughness:.38,notes:'0.8m slabs'},
-  Dressing:{generator:'walnutPlankPale',spanM:1.6,roughness:.46,notes:'champagne oak N-S'},
-  WardrobeSouth:{generator:'walnutPlankPale',spanM:1.6,roughness:.46,notes:'champagne oak N-S'},
-  BalconyNorthWest:{generator:'mossLawn',spanM:1.2,roughness:.95,notes:'moss pad + teak border'},
-  BalconyNorthBed1:{generator:'mossLawn',spanM:1.2,roughness:.95,notes:'moss pad + teak border'},
-  BalconyEastBed1:{generator:'mossLawn',spanM:1.2,roughness:.95,notes:'moss pad + teak border'},
-  BalconyEastBed2:{generator:'mossLawn',spanM:1.2,roughness:.95,notes:'moss pad + teak border'},
+  KitchenBlock:{generator:'herringboneWalnut',spanM:1.8,roughness:1,notes:'true herringbone 16x64, seam .84/face .48'},
+  Bedroom1:{generator:'walnutPlank',spanM:1.8,roughness:.92,notes:'E-W planks'},
+  Bedroom2:{generator:'walnutPlank',spanM:1.8,roughness:.92,notes:'E-W planks'},
+  Bed3Block:{generator:'walnutPlankWarm',spanM:1.8,roughness:.92,notes:'honey-walnut tint'},
+  DeckPool:{generator:'deckTeakPlank',spanM:1.6,roughness:.95,notes:'E-W slats'},
+  WashroomSouth:{generator:'travertineStoneTile',spanM:1.2,roughness:.85,notes:'0.6m tiles'},
+  BathWardrobeEast:{generator:'travertineStoneTile',spanM:1.2,roughness:.85,notes:'0.6m tiles'},
+  PassageWest:{generator:'travertineLight',spanM:1.6,roughness:.8,notes:'0.8m slabs'},
+  PassageSouth:{generator:'travertineLight',spanM:1.6,roughness:.8,notes:'0.8m slabs'},
+  Dressing:{generator:'walnutPlankPale',spanM:1.6,roughness:.9,notes:'champagne oak N-S'},
+  WardrobeSouth:{generator:'walnutPlankPale',spanM:1.6,roughness:.9,notes:'champagne oak N-S'},
+  BalconyNorthWest:{generator:'mossLawn',spanM:1.2,roughness:1,notes:'moss pad + teak border'},
+  BalconyNorthBed1:{generator:'mossLawn',spanM:1.2,roughness:1,notes:'moss pad + teak border'},
+  BalconyEastBed1:{generator:'mossLawn',spanM:1.2,roughness:1,notes:'moss pad + teak border'},
+  BalconyEastBed2:{generator:'mossLawn',spanM:1.2,roughness:1,notes:'moss pad + teak border'},
 };
 function setFor(gen:string):PT.TextureSet{
   switch(gen){
@@ -30,18 +31,33 @@ function setFor(gen:string):PT.TextureSet{
     case 'travertineStoneTile':case 'travertineLight':return PT.travertineStoneTile();
     case 'mossLawn':return PT.mossLawn();
     default:return PT.walnutPlank();}}
-const tint:Record<string,number>={walnutPlankWarm:0xc9a37e,walnutPlankPale:0xd8c4a8,travertineLight:0xf2ecdf};
+const tint:Record<string,number>={walnutPlankWarm:0xe8c9a0,walnutPlankPale:0xf0ddba,travertineLight:0xe9e2d2};
 const floorCache=new Map<string,THREE.Material>();
 export function floorMaterial(cellId:string):THREE.Material{
   const hit=floorCache.get(cellId);if(hit)return hit;
   const spec=FLOOR_SPECS[cellId]??FLOOR_SPECS.Drawing,set=setFor(spec.generator);
   const marble=spec.generator==='marbleStatuarioTile';
-  const m=marble?new THREE.MeshPhysicalMaterial({color:0xffffff,map:set.map,roughnessMap:set.roughnessMap,
+  const m=marble?new THREE.MeshPhysicalMaterial({color:0xdfd8cb,map:set.map,roughnessMap:set.roughnessMap,
       normalMap:set.normalMap,normalScale:new THREE.Vector2(.12,.12),roughness:spec.roughness,metalness:.02,
-      clearcoat:.45,clearcoatRoughness:.14,envMapIntensity:1.05})
+      clearcoat:.30,clearcoatRoughness:.14,envMapIntensity:.60})
     :new THREE.MeshStandardMaterial({color:tint[spec.generator]??0xffffff,map:set.map,roughnessMap:set.roughnessMap,
-      normalMap:set.normalMap,normalScale:new THREE.Vector2(.55,.55),roughness:spec.roughness,envMapIntensity:.6});
-  m.name='FloorMat_'+cellId;floorCache.set(cellId,m);return m;}
+      normalMap:set.normalMap,normalScale:new THREE.Vector2(.55,.55),roughness:spec.roughness,envMapIntensity:.35});
+  m.name='FloorMat_'+cellId;floorCache.set(cellId,m);registerEnvMaterial(m);return m;}
+/** Part 5 concept floor tints (c2 = Part 5 hotfix baseline). */
+const FLOOR_CONCEPT:Record<ConceptId,Record<string,number>>={
+  c2:{marbleStatuarioTile:0xdfd8cb,herringboneWalnut:0xffffff,walnutPlank:0xffffff,
+    walnutPlankWarm:0xe8c9a0,walnutPlankPale:0xf0ddba,deckTeakPlank:0xffffff,
+    travertineStoneTile:0xffffff,travertineLight:0xe9e2d2,mossLawn:0xffffff},
+  c1:{marbleStatuarioTile:0xd8c3a5,herringboneWalnut:0xf0d8ae,walnutPlank:0xf0d8ae,
+    walnutPlankWarm:0xf5e0ba,walnutPlankPale:0xf8e8c8,deckTeakPlank:0xf0dcbc,
+    travertineStoneTile:0xeeddbe,travertineLight:0xf2e4c6,mossLawn:0xe4e8c8},
+  c3:{marbleStatuarioTile:0x8f8a94,herringboneWalnut:0xa88a70,walnutPlank:0xa88a70,
+    walnutPlankWarm:0xbfa07e,walnutPlankPale:0xcbb294,deckTeakPlank:0xc4a888,
+    travertineStoneTile:0xb8ac9c,travertineLight:0xc2b6a4,mossLawn:0xaab49a}};
+export function applyFloorConcept(c:ConceptId){
+  floorCache.forEach((m,cellId)=>{
+    const gen=(FLOOR_SPECS[cellId]??FLOOR_SPECS.Drawing).generator;
+    (m as THREE.MeshStandardMaterial).color.setHex(FLOOR_CONCEPT[c][gen]??0xffffff);});}
 /** Floor plane in Blender coords with world-metric UVs. Returns mesh (cast=false, receive=true). */
 export function makeFloor(cellId:string,x0:number,y0:number,x1:number,y1:number){
   const w=x1-x0,d=y1-y0,spec=FLOOR_SPECS[cellId]??FLOOR_SPECS.Drawing;

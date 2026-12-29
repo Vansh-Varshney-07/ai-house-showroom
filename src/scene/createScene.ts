@@ -8,7 +8,7 @@ export function createScene(container:HTMLElement){
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMappingExposure=.88; // GOLDEN; OutputPass applies ACES+sRGB oncerenderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
   initMaterialLibrary(renderer);
   const scene=new THREE.Scene();
@@ -20,11 +20,11 @@ export function createScene(container:HTMLElement){
   const lighting=new LightingRig(renderer,scene);
   const postFX=new PostFX(renderer,scene,camera);
   lighting.onMoodChange=m=>postFX.setMood(m);
-  const contact=new THREE.Mesh(new THREE.PlaneGeometry(27,20),
-    new THREE.MeshBasicMaterial({map:baseContactShadow(),transparent:true,opacity:.85,depthWrite:false}));
-  contact.rotation.x=-Math.PI/2;contact.position.y=-0.098;scene.add(contact);
-  const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.28}));
-  shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.y=-0.095;shadowPlane.receiveShadow=true;scene.add(shadowPlane);
+  // Part 5: alpha-only contact shadow hugging silhouette; no white slab/shadow plane
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(26,19),
+    new THREE.MeshBasicMaterial({map:baseContactShadow(),color:0x000000,transparent:true,depthWrite:false}));
+  contact.name='BaseContactShadow';
+  contact.rotation.x=-Math.PI/2;contact.position.y=-0.16;scene.add(contact);
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
     renderer.setSize(innerWidth,innerHeight);postFX.resize();});
   return{renderer,scene,camera,controls,lighting,postFX};

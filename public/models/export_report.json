@@ -1,0 +1,79 @@
+[
+  {
+    "id": "core-living-foyer-puja",
+    "triangles": 88404,
+    "meshes": 672,
+    "uniqueMaterials": 80,
+    "rawBytes": 1303416,
+    "compressedBytes": 1303416,
+    "textureMaxDim": 1024,
+    "status": "ready",
+    "warnings": []
+  },
+  {
+    "id": "deck-pool",
+    "triangles": 53760,
+    "meshes": 135,
+    "uniqueMaterials": 128,
+    "rawBytes": 668852,
+    "compressedBytes": 668852,
+    "textureMaxDim": 512,
+    "status": "ready",
+    "warnings": []
+  },
+  {
+    "id": "kitchen-pantry",
+    "triangles": 86518,
+    "meshes": 146,
+    "uniqueMaterials": 129,
+    "rawBytes": 859764,
+    "compressedBytes": 859764,
+    "textureMaxDim": 512,
+    "status": "ready",
+    "warnings": []
+  },
+  {
+    "id": "bed1-upper",
+    "triangles": 86485,
+    "meshes": 965,
+    "uniqueMaterials": 138,
+    "rawBytes": 1606604,
+    "compressedBytes": 1606604,
+    "textureMaxDim": 512,
+    "status": "ready",
+    "warnings": []
+  },
+  {
+    "id": "bed2-lower",
+    "triangles": 56500,
+    "meshes": 365,
+    "uniqueMaterials": 50,
+    "rawBytes": 777524,
+    "compressedBytes": 777524,
+    "textureMaxDim": 512,
+    "status": "ready",
+    "warnings": []
+  },
+  {
+    "id": "rooms-123",
+    "triangles": 68012,
+    "meshes": 505,
+    "uniqueMaterials": 50,
+    "rawBytes": 1140312,
+    "compressedBytes": 1140312,
+    "textureMaxDim": 512,
+    "status": "ready",
+    "warnings": []
+  },
+  {
+    "id": "bed3-gaming",
+    "triangles": 84987,
+    "meshes": 1271,
+    "uniqueMaterials": 138,
+    "rawBytes": 2023660,
+    "compressedBytes": 2023660,
+    "textureMaxDim": 512,
+    "status": "ready",
+    "warnings": []
+  }
+]

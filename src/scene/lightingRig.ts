@@ -6,17 +6,18 @@ export type Mood='DAY'|'GOLDEN'|'NIGHT';
 interface MoodSpec{voidInner:string;voidOuter:string;exposure:number;env:number;
   sunColor:number;sunI:number;sunPos:[number,number,number];
   hemiSky:number;hemiGround:number;hemiI:number;rimColor:number;rimI:number;rimPos:[number,number,number];
-  points:number[];jaali:number;led:number;pool:number;gtao:number;bloom:number;bloomThreshold:number}
+  points:number[];jaali:number;led:number;pool:number;gtao:number;bloom:number;bloomThreshold:number;bloomRadius:number}
 export const MOODS:Record<Mood,MoodSpec>={
-  DAY:{voidInner:'#334d66',voidOuter:'#1b2b3b',exposure:1.12,env:.85,sunColor:0xfff6e8,sunI:2.8,sunPos:[8,22,10],
-    hemiSky:0xdce9f5,hemiGround:0x9c8c78,hemiI:.9,rimColor:0xe8f1fa,rimI:.45,rimPos:[14,11,-14],
-    points:[.3,.6,0,.3,.2,.2],jaali:.25,led:.15,pool:.15,gtao:.52,bloom:0,bloomThreshold:1.25},
-  GOLDEN:{voidInner:'#2c4359',voidOuter:'#1a2a3b',exposure:1.04,env:.68,sunColor:0xffd79e,sunI:2.65,sunPos:[-14,15,12],
-    hemiSky:0xc8d8eb,hemiGround:0x70563c,hemiI:.62,rimColor:0xd4e2f2,rimI:.58,rimPos:[14,10,-14],
-    points:[1.8,2.4,1.6,1.8,1.4,1.2],jaali:.75,led:.85,pool:.9,gtao:.62,bloom:.1,bloomThreshold:1.25},
-  NIGHT:{voidInner:'#162230',voidOuter:'#090e15',exposure:.94,env:.32,sunColor:0x7da2cf,sunI:.55,sunPos:[-12,16,-10],
-    hemiSky:0x2c4159,hemiGround:0x221912,hemiI:.28,rimColor:0x4c6b94,rimI:.4,rimPos:[14,11,-12],
-    points:[4.2,5,4.8,4.4,3.8,3.6],jaali:1.55,led:1.8,pool:2.2,gtao:.7,bloom:.22,bloomThreshold:1.05}};
+  // Part 5 look-dev hotfix: lower exposure/IBL, no #FFFFFF clipping, bloom emitters only
+  DAY:{voidInner:'#334d66',voidOuter:'#1b2b3b',exposure:.92,env:.55,sunColor:0xfff2de,sunI:2.0,sunPos:[10,18,11],
+    hemiSky:0xdce9f5,hemiGround:0x9c8c78,hemiI:.48,rimColor:0xe8f1fa,rimI:.35,rimPos:[14,11,-14],
+    points:[.3,.6,0,.3,.2,.2],jaali:.25,led:.15,pool:.15,gtao:.52,bloom:0,bloomThreshold:1.45,bloomRadius:.35},
+  GOLDEN:{voidInner:'#2c4359',voidOuter:'#1a2a3b',exposure:.88,env:.46,sunColor:0xffc982,sunI:1.95,sunPos:[-18,11,13],
+    hemiSky:0xc8d8eb,hemiGround:0x70563c,hemiI:.40,rimColor:0xd4e2f2,rimI:.35,rimPos:[14,10,-14],
+    points:[1.0,1.4,.8,1.0,.8,.7],jaali:.75,led:.85,pool:.9,gtao:.62,bloom:.04,bloomThreshold:1.45,bloomRadius:.35},
+  NIGHT:{voidInner:'#162230',voidOuter:'#090e15',exposure:.86,env:.24,sunColor:0x729ad0,sunI:.42,sunPos:[-12,16,-10],
+    hemiSky:0x2c4159,hemiGround:0x221912,hemiI:.24,rimColor:0x4c6b94,rimI:.32,rimPos:[14,11,-12],
+    points:[3.6,4.3,4.1,3.8,3.3,3.1],jaali:1.55,led:1.8,pool:2.2,gtao:.7,bloom:.18,bloomThreshold:1.18,bloomRadius:.42}};
 // world coords: apartment centred origin (Blender x-10, -(y-6.9))
 const POINT_DEFS:[string,number,[number,number,number],number][]=[
   ['Foyer',0xffcf8a,[-0.2,1.6,4.4],5.5],['Puja',0xffbe6b,[-2.2,1.4,4.6],4],
@@ -30,12 +31,12 @@ export class LightingRig{
     const pmrem=new THREE.PMREMGenerator(renderer);
     scene.environment=pmrem.fromScene(new RoomEnvironment(renderer),.04).texture;
     scene.background=new THREE.Color(MOODS.GOLDEN.voidOuter);
-    this.sun=new THREE.DirectionalLight(0xffd79e,2.65);this.sun.castShadow=true;
+    this.sun=new THREE.DirectionalLight(0xffc982,1.95);this.sun.castShadow=true;
     this.sun.shadow.mapSize.set(2048,2048);
     Object.assign(this.sun.shadow.camera,{left:-14,right:14,top:11,bottom:-11,near:4,far:48});
-    this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.025;this.sun.shadow.radius=2.5;
-    this.hemi=new THREE.HemisphereLight(0xc8d8eb,0x70563c,.62);
-    this.rim=new THREE.DirectionalLight(0xd4e2f2,.58);
+    this.sun.shadow.bias=-.0003;this.sun.shadow.normalBias=.02;this.sun.shadow.radius=2.0;
+    this.hemi=new THREE.HemisphereLight(0xc8d8eb,0x70563c,.40);
+    this.rim=new THREE.DirectionalLight(0xd4e2f2,.35);
     scene.add(this.sun,this.hemi,this.rim);
     for(const[name,color,pos,dist]of POINT_DEFS){
       const p=new THREE.PointLight(color,1,dist,2);p.name='Accent_'+name;p.position.set(...pos);

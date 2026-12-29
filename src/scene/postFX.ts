@@ -20,7 +20,7 @@ export class PostFX{
     this.gtao.updateGtaoMaterial({radius:.42,distanceExponent:1.4,thickness:1.2,scale:1,samples:12});
     this.gtao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:8});
     this.composer.addPass(this.gtao);
-    this.bloom=new UnrealBloomPass(new THREE.Vector2(w/2,h/2),MOODS.GOLDEN.bloom,.45,MOODS.GOLDEN.bloomThreshold);
+    this.bloom=new UnrealBloomPass(new THREE.Vector2(w/2,h/2),MOODS.GOLDEN.bloom,MOODS.GOLDEN.bloomRadius,MOODS.GOLDEN.bloomThreshold);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     if(w<768)this.setLowTier();
@@ -33,7 +33,7 @@ export class PostFX{
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.resize();}
   setMood(mood:Mood){const s=MOODS[mood];this.gtao.blendIntensity=s.gtao*0.75;
     if(this.gtaoEnabled){this.bloom.strength=s.bloom;this.bloom.threshold=s.bloomThreshold;
-      this.bloom.enabled=s.bloom>0;}}
+      this.bloom.radius=s.bloomRadius;this.bloom.enabled=s.bloom>0;}}
   resize(){this.composer.setSize(innerWidth,innerHeight);
     this.composer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<768?1.5:2));}
   render(dt:number){
