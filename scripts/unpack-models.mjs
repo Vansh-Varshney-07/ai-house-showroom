@@ -16,6 +16,19 @@ const FILES = [
   ['draco_decoder.wasm', 'public/draco/'],
 ];
 
+// Text assets too large / unnecessary for inline deployment source.
+const RAW_ROOT = 'https://raw.githubusercontent.com/Vansh-Varshney-07/ai-house-showroom/main/';
+for (const rel of ['public/draco/draco_decoder.js', 'public/draco/draco_wasm_wrapper.js',
+                   'public/models/manifest.json', 'public/models/export_report.json']) {
+  if (!existsSync(rel)) {
+    const res = await fetch(RAW_ROOT + rel);
+    if (!res.ok) throw new Error(`fetch ${rel}: ${res.status}`);
+    mkdirSync(rel.split('/').slice(0, -1).join('/'), { recursive: true });
+    writeFileSync(rel, await res.text());
+    console.log('fetched', rel);
+  }
+}
+
 for (const [name, dir] of FILES) {
   const packed = `models-packed/${name}.gz.b64`;
   let b64;
