@@ -1,1 +1,141 @@
-{"interactables": [{"axis": "y", "hasInterior": true, "hingeWorld": [-0.8, 0, 6.45], "id": "foyer-door-l", "maxTravel": 82, "minTravel": 0, "nodeName": "Door_Leaf_L", "openByDefault": false, "room": "EntranceFoyer", "type": "hinge"}, {"axis": "y", "hasInterior": true, "hingeWorld": [0.45, 0, 6.45], "id": "foyer-door-r", "maxTravel": -82, "minTravel": 0, "nodeName": "Door_Leaf_R", "openByDefault": false, "room": "EntranceFoyer", "type": "hinge"}, {"axis": "x", "hasInterior": true, "hingeWorld": [0.5, 0, -3.45], "id": "deck-glass", "maxTravel": 1.15, "minTravel": 0, "nodeName": "SlidingGlass_Deck", "openByDefault": false, "room": "DeckPool", "type": "slide"}, {"axis": "x", "hasInterior": true, "hingeWorld": [6.5, 0, -3.8], "id": "balcony-glass-bed1", "maxTravel": 0.75, "minTravel": 0, "nodeName": "SlidingGlass_Bed1", "openByDefault": false, "room": "Bedroom1", "type": "slide"}, {"axis": "x", "hasInterior": true, "hingeWorld": [-7, 0, -3.75], "id": "balcony-glass-bed3", "maxTravel": 0.75, "minTravel": 0, "nodeName": "SlidingGlass_Bed3", "openByDefault": false, "room": "Bed3Block", "type": "slide"}, {"axis": "x", "hasInterior": true, "hingeWorld": [7, 0, 1.5], "id": "wardrobe-master", "maxTravel": 0.6, "minTravel": 0, "nodeName": "Wardrobe_Shutter_Master", "note": "closet interior modelled", "openByDefault": false, "room": "BathWardrobeEast", "type": "slide"}, {"axis": "x", "hasInterior": true, "hingeWorld": [3.6, 0, 4.2], "id": "wardrobe-south", "maxTravel": 0.6, "minTravel": 0, "nodeName": "Wardrobe_Shutter_South", "note": "walk-in closet, no tub", "openByDefault": false, "room": "WardrobeSouth", "type": "slide"}, {"axis": "y", "hasInterior": false, "hingeWorld": [-3, 0, 5.5], "id": "fridge", "maxTravel": 0, "minTravel": 0, "nodeName": "Fridge_Door", "note": "locked closed: interior not modelled", "openByDefault": false, "room": "KitchenBlock", "type": "hinge"}, {"axis": "x", "hasInterior": false, "hingeWorld": [-5, 0.4, 5.5], "id": "oven", "maxTravel": 0, "minTravel": 0, "nodeName": "Oven_Door", "note": "locked closed: interior not modelled", "openByDefault": false, "room": "KitchenBlock", "type": "hinge"}, {"axis": "z", "hasInterior": false, "hingeWorld": [-2.9, 0.5, 5.2], "id": "washer", "maxTravel": 0, "minTravel": 0, "nodeName": "Washer_Door", "note": "locked closed: drum not modelled", "openByDefault": false, "room": "KitchenUtility", "type": "hinge"}, {"axis": "z", "hasInterior": false, "hingeWorld": [-2.2, 0.5, 5.2], "id": "dryer", "maxTravel": 0, "minTravel": 0, "nodeName": "Dryer_Door", "note": "locked closed: drum not modelled", "openByDefault": false, "room": "KitchenUtility", "type": "hinge"}, {"axis": "z", "hasInterior": true, "hingeWorld": [-2.1, 0.6, 3.7], "id": "puja-drawer", "maxTravel": 0, "minTravel": 0, "nodeName": "05B_Puja_Drawer_Table", "note": "EMPTY by design, locked", "openByDefault": false, "room": "PujaRoom", "type": "slide"}, {"axis": "y", "hasInterior": true, "hingeWorld": [-3.1, 0, 2.8], "id": "puja-door-drawing", "maxTravel": 0, "minTravel": 0, "nodeName": "Puja_Doorway_Drawing", "note": "only Puja entry, from Drawing; kitchen/foyer walls solid", "openByDefault": true, "room": "PujaRoom", "type": "hinge"}, {"axis": "y", "hasInterior": true, "hingeWorld": [-5.2, 0, 2.8], "id": "kitchen-door-drawing", "maxTravel": 0, "minTravel": 0, "nodeName": "Kitchen_Doorway_Drawing", "note": "only Kitchen entry, from Drawing beside Puja (by4.1 bx4.8-5.7); kitchen-puja and foyer-utility walls solid", "openByDefault": true, "room": "KitchenBlock", "type": "hinge"}]}
+{
+ "units": "metres, degrees; world space, north is -z",
+ "interactables": [
+  {
+   "id": "foyer-door-l",
+   "door": "foyer",
+   "room": "EntranceFoyer",
+   "nodeName": "Door_Leaf_L",
+   "type": "hinge",
+   "axis": "y",
+   "hingeWorld": [
+    -1.07,
+    0,
+    6.45
+   ],
+   "minTravel": 0,
+   "maxTravel": 82,
+   "openByDefault": false,
+   "hasInterior": true
+  },
+  {
+   "id": "foyer-door-r",
+   "door": "foyer",
+   "room": "EntranceFoyer",
+   "nodeName": "Door_Leaf_R",
+   "type": "hinge",
+   "axis": "y",
+   "hingeWorld": [
+    0.72,
+    0,
+    6.45
+   ],
+   "minTravel": 0,
+   "maxTravel": -82,
+   "openByDefault": false,
+   "hasInterior": true
+  },
+  {
+   "id": "deck-glass-1",
+   "door": "deck",
+   "room": "DeckPool",
+   "nodeName": "SlidingGlass_deck",
+   "type": "slide",
+   "axis": "x",
+   "hingeWorld": [
+    -0.55,
+    0,
+    -3.45
+   ],
+   "minTravel": 0,
+   "maxTravel": -1.008,
+   "openByDefault": false,
+   "hasInterior": true
+  },
+  {
+   "id": "deck-glass-2",
+   "door": "deck",
+   "room": "DeckPool",
+   "nodeName": "SlidingGlass_deck",
+   "type": "slide",
+   "axis": "x",
+   "hingeWorld": [
+    0.5,
+    0,
+    -3.45
+   ],
+   "minTravel": 0,
+   "maxTravel": 1.008,
+   "openByDefault": false,
+   "hasInterior": true
+  },
+  {
+   "id": "bed3-glass-1",
+   "door": "bed3",
+   "room": "Bed3Block",
+   "nodeName": "SlidingGlass_bed3",
+   "type": "slide",
+   "axis": "x",
+   "hingeWorld": [
+    -8.95,
+    0,
+    -3.75
+   ],
+   "minTravel": 0,
+   "maxTravel": -0.864,
+   "openByDefault": false,
+   "hasInterior": true
+  },
+  {
+   "id": "bed3-glass-2",
+   "door": "bed3",
+   "room": "Bed3Block",
+   "nodeName": "SlidingGlass_bed3",
+   "type": "slide",
+   "axis": "x",
+   "hingeWorld": [
+    -8.05,
+    0,
+    -3.75
+   ],
+   "minTravel": 0,
+   "maxTravel": 0.864,
+   "openByDefault": false,
+   "hasInterior": true
+  },
+  {
+   "id": "master-glass-1",
+   "door": "master",
+   "room": "Bedroom1",
+   "nodeName": "SlidingGlass_master",
+   "type": "slide",
+   "axis": "x",
+   "hingeWorld": [
+    6.8,
+    0,
+    -3.8
+   ],
+   "minTravel": 0,
+   "maxTravel": -0.864,
+   "openByDefault": false,
+   "hasInterior": true
+  },
+  {
+   "id": "junior-glass-1",
+   "door": "junior",
+   "room": "Bedroom2",
+   "nodeName": "SlidingGlass_junior",
+   "type": "slide",
+   "axis": "z",
+   "hingeWorld": [
+    9.2,
+    0,
+    4.6
+   ],
+   "minTravel": 0,
+   "maxTravel": 0.768,
+   "openByDefault": false,
+   "hasInterior": true
+  }
+ ]
+}

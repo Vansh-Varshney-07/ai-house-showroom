@@ -11,7 +11,9 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
  '.glb':'model/gltf-binary','.wasm':'application/wasm','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
 https.createServer({key:fs.readFileSync('key.pem'),cert:fs.readFileSync('cert.pem')},(req,res)=>{
   let f=path.join(root,decodeURIComponent(req.url.split('?')[0]));
-  if(!fs.existsSync(f)||fs.statSync(f).isDirectory())f=path.join(root,'index.html');
+  if(f!==root&&!f.startsWith(root+path.sep)){res.writeHead(403);return res.end();} // never serve anything outside dist/
+  if(f===root||f===root+path.sep)f=path.join(root,'index.html');
+  if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.writeHead(404);return res.end();}
   res.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});
   fs.createReadStream(f).pipe(res);
 }).listen(port,'0.0.0.0',()=>{

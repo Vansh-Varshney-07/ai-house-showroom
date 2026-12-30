@@ -4,6 +4,10 @@ import {getMaterial,type MaterialKey} from './materialLibrary';
  *  ordered specific-first); keep embedded maps, tune PBR.
  *  Covers every material name in core-living-foyer-puja.glb (83 incl. .001 dupes). */
 const RULES:[RegExp,MaterialKey][]=[
+  [/sheer_?curtain/i,'sheerFabric'],
+  [/bed_?linen|mattress|sheet|duvet|towel|lamp_?shade(?!_brass)/i,'fabricLinen'],
+  [/taupe_?(front|cabinet|panel)/i,'lacquerTaupe'],[/calacatta_?counter|backsplash|top_?slab/i,'counterStone'],
+  [/walnut_?(kitchen|front|shutter|panel|carcass|darkplain|topcap|vanity)/i,'cabinetWood'],
   [/boucle.*seat|cream_?boucle_?seat/i,'boucleSeat'],
   [/channel_?seam|tuft_?button/i,'boucleSeat'], // Part8.5 no dark armchair band
   [/pillow_?taupe/i,'boucleTaupe'],
@@ -29,7 +33,7 @@ const RULES:[RegExp,MaterialKey][]=[
   [/railing_?glass|glass_?partition|shower_?glass/i,'archGlass'],
   [/window|north_?glass|glass/i,'windowGlass'],
   [/coping/i,'travertineCoping'],[/stone_?tile|travertine/i,'travertineFloor'],
-  [/pool_?water|water/i,'poolWater'],[/pool_?tile|mosaic/i,'poolTile'],
+  [/underwater_?light|pool_?light/i,'poolLight'],[/pool_?water|water/i,'poolWater'],[/pool_?tile|mosaic|pool_?outer|overflow/i,'poolTile'],
   [/plant_?soil|soil/i,'soil'],
   [/leaf|foliage|plant/i,'foliage'],[/planter/i,'planterCharcoal'],
   [/jaali|backlight/i,'jaaliBacklit'],
@@ -53,7 +57,7 @@ const RULES:[RegExp,MaterialKey][]=[
   [/pool_?tile|pool_?outer_?stone|overflow/i,'poolTile'],
   [/water_?body|pool_?water/i,'poolWater'],
   [/brushed_?steel|dark_?steel|^steel|steel/i,'bronzeDark'],
-  [/sheer_?curtain|sage_?pillow|citrus|fruit|stem|leaf/i,'foliage'],
+  [/sage_?pillow|citrus|fruit|stem|leaf/i,'foliage'],
   [/outdoor_?rug/i,'wovenRug'],[/cream_?outdoor_?boucle|cream_?boucle/i,'boucleIvory'],
   [/bulb/i,'ledWarm'],[/ceramic/i,'whiteCeramic'],
   [/moss|lawn|garden/i,'mossLawn']];

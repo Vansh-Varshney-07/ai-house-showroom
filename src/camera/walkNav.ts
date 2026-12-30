@@ -1,104 +1,61 @@
 import * as THREE from 'three';
-import {CELLS,blenderToWorld} from './worldCoords';
-import {OPENINGS} from './walkController';
-export interface StandingSpot{id:string;label:string;bx:number;by:number;pos:THREE.Vector3}
-const SPOT_DEFS:[string,string,number,number][]=[
- ['foyer','Foyer',9.8,2.2],['puja','Puja',7.0,3.15],['living','Living',8.6,9.2],
- ['dining','Dining',13.4,8.9],['deck','Deck',10.5,11.0],['kitchen','Kitchen',4.6,2.2],
- ['pantry','Pantry',1.2,2.2],['utility','Utility',6.6,1.4],['master','Master Bed',16.8,8.8],
- ['master-bath','Master Bath',17.2,5.5],['junior','Junior Bed',16.8,2.3],
- ['room1','Room 1 Dressing',12.05,3.2],['room2','Room 2 Closet',13.6,3.2],
- ['room3','Room 3 Bath',13.4,1.15],['bed3','Bed 3',3.2,8.8],['gaming','Gaming Room',5.6,7.6],
- ['passage-west','PassageWest',1.8,5.5],['drawing-west','DrawingWest',4.2,5.5]];
-export const standingSpots:StandingSpot[]=SPOT_DEFS.map(([id,label,bx,by])=>
- ({id,label,bx,by,pos:blenderToWorld(bx,by,1.62)}));
-const W=200,H=138,CELL=0.1; // blender x 0..20, y 0..13.8
+import {blenderToWorld} from './worldCoords';
+import {CELLS,buildEdges,doorSegments,type Edge} from '../data/layout';
+import {GRID,occupied,occupancy,occupancyVersion} from './occupancy';
+/** 0.1 m navigation grid built from the shared floor plan plus the real furniture footprint. */
+export interface StandingSpot{id:string;label:string;bx:number;by:number;yaw:number;pos:THREE.Vector3}
+const deg=THREE.MathUtils.degToRad;
+const SPOTS:[string,string,number,number,number][]=[ // yaw: 0 north, 90 west, -90 east, 180 south
+ ['foyer','Foyer',9.8,1.5,0],['puja','Puja Room',7.35,3.65,125],['living','Grand Living',10.6,9.4,150],
+ ['dining','Dining',11.3,8.6,-125],['deck','Deck & Pool',10.9,11.6,-20],['kitchen','Kitchen',4.9,2.9,75],
+ ['pantry','Pantry',1.2,1.6,20],['utility','Utility',6.9,1.1,0],['master','Master Suite',16.2,8.1,-70],
+ ['master-bath','Master Bath',17.0,5.9,-60],['junior','Junior Suite',16.3,1.5,-20],
+ ['room1','Dressing',12.2,2.65,55],['room2','Walk-in Closet',13.15,2.8,-70],
+ ['room3','Washroom',13.0,1.0,-60],['bed3','Bedroom 3',2.1,9.55,-150],['gaming','Gaming Lounge',4.7,8.9,-35],
+ ['passage-west','Gallery Passage',1.8,5.5,90],['drawing-west','Drawing Gallery',5.0,5.4,0]];
+export const standingSpots:StandingSpot[]=SPOTS.map(([id,label,bx,by,y])=>({id,label,bx,by,yaw:deg(y),pos:blenderToWorld(bx,by,1.62)}));
+const {w:W,h:H,cell:C}=GRID,R=.2,DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 export class WalkNav{
-  private furniture:{x0:number;y0:number;x1:number;y1:number}[]=[];
-  refreshFurniture(root:THREE.Object3D){
-    this.furniture=[];const box=new THREE.Box3(),size=new THREE.Vector3();
-    root.traverse(o=>{const m=o as THREE.Mesh;if(!m.isMesh||!m.visible)return;
-      if(/floor|rug|wall|ceiling|leaf|foliage|plant|glass|mirror|jaali|curtain|led|pool|water|deck.*floor|slab/i.test(m.name))return;
-      box.setFromObject(m);box.getSize(size);
-      if(size.y<0.25||size.y>1.8||box.max.y<0.3||size.x>2.2||size.z>2.2||size.x*size.z<0.04||size.x*size.z>3.5)return; // merged zone meshes excluded
-      // world -> blender: bx=x+10, by=6.9-z
-      this.furniture.push({x0:box.min.x+10,x1:box.max.x+10,y0:6.9-box.max.z,y1:6.9-box.min.z});});
-  }
-  private insideCell(bx:number,by:number){return CELLS.some(c=>bx>=c.x0&&bx<=c.x1&&by>=c.y0&&by<=c.y1);}
-  private nearWall(bx:number,by:number,r:number,doorsOpen:boolean){
-    // distance to cell edges, ignoring opening gaps (and foyer door if closed)
-    for(const c of CELLS){
-      const edges:[string,number,number,number][]=[
-        ['y',c.y0,c.x0,c.x1],['y',c.y1,c.x0,c.x1],['x',c.x0,c.y0,c.y1],['x',c.x1,c.y0,c.y1]];
-      for(const[axis,coord,a,b]of edges){
-        const along=axis==='y'?bx:by,dist=Math.abs((axis==='y'?by:bx)-coord);
-        if(dist>=r||along<a-r||along>b+r)continue;
-        const gap=OPENINGS.some(([oa,oc,of,ot])=>oa===axis&&Math.abs(oc-coord)<0.01&&along>=of&&along<=ot);
-        const foyerDoor=axis==='y'&&Math.abs(coord-0.45)<0.01&&along>=9.2&&along<=10.45;
-        if(gap&&!(foyerDoor&&!doorsOpen))continue;
-        // interior shared edge with opening elsewhere still blocks here
-        return true;}}
-    return false;}
-  blocked(bx:number,by:number,r=0.2,doorsOpen=true,useFurniture=true){
-    if(bx<0.05||bx>19.95||by<0.05||by>13.7)return true;
-    if(!this.insideCell(bx,by))return true;
-    if(this.nearWall(bx,by,r,doorsOpen))return true;
-    if(useFurniture)for(const f of this.furniture)
-      if(bx>f.x0-r&&bx<f.x1+r&&by>f.y0-r&&by<f.y1+r)return true;
-    return false;}
-  private grid(doorsOpen:boolean,useFurniture:boolean){
-    const g=new Uint8Array(W*H);
-    for(let j=0;j<H;j++)for(let i=0;i<W;i++)
-      g[j*W+i]=this.blocked((i+0.5)*CELL,(j+0.5)*CELL,0.2,doorsOpen,useFurniture)?1:0;
-    return g;}
-  /** Flood fill from foyer, 20cm body radius, 0.10m grid. */
-  runWalkTest(doorsOpen=true){
-    const g=this.grid(doorsOpen,true);
-    const start=standingSpots[0];
-    const si=Math.floor(start.bx/CELL),sj=Math.floor(start.by/CELL);
-    const seen=new Uint8Array(W*H);const q:[number,number][]=[[si,sj]];
-    seen[sj*W+si]=1;let stuck=0;
-    while(q.length){const[i,j]=q.pop()!;
-      for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-        const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=W||nj>=H)continue;
-        if(seen[nj*W+ni]||g[nj*W+ni])continue;
-        if(di&&dj&&(g[j*W+ni]||g[nj*W+i]))continue;
-        seen[nj*W+ni]=1;q.push([ni,nj]);}}
-    const unreachable:{spot:string;blockedBy:string}[]=[];let reached=0;
-    for(const s of standingSpots){
-      // reachable if any free seen cell within 0.45m of spot centre
-      let ok=false;
-      for(let j=0;j<H&&!ok;j++)for(let i=0;i<W;i++){
-        if(!seen[j*W+i])continue;
-        const dx=(i+0.5)*CELL-s.bx,dy=(j+0.5)*CELL-s.by;
-        if(dx*dx+dy*dy<0.65*0.65){ok=true;break;}}
-      if(ok)reached++;else{stuck++;unreachable.push({spot:s.id,
-        blockedBy:doorsOpen?'furniture/wall pinch (check navgrid overlay)':'closed foyer door / pinch'});}}
-    return{doorsOpen,reachedSpots:reached,totalSpots:standingSpots.length,
-      unreachable,stuckEvents:stuck,bodyRadiusM:0.2,gridM:CELL,furnitureBoxes:this.furniture.length};}
-  /** A* on navgrid, returns world waypoints (y=1.62). */
-  findPath(from:THREE.Vector3,to:THREE.Vector3):THREE.Vector3[]{
-    const g=this.grid(true,true);
-    const toCell=(p:THREE.Vector3)=>[Math.floor((p.x+10)/CELL),Math.floor((6.9-p.z)/CELL)] as const;
-    let[si,sj]=toCell(from);const[ti,tj]=toCell(to);
-    const free=(i:number,j:number)=>i>=0&&j>=0&&i<W&&j<H&&!g[j*W+i];
-    if(!free(si,sj)){outer:for(let r=1;r<8;r++)for(let j=sj-r;j<=sj+r;j++)for(let i=si-r;i<=si+r;i++)
-      if(free(i,j)){si=i;sj=j;break outer;}}
-    if(!free(ti,tj))return[];
-    const open=new Map<number,number>(),came=new Map<number,number>(),gs=new Map<number,number>();
-    const h=(i:number,j:number)=>Math.hypot(i-ti,j-tj);
-    const start=sj*W+si;gs.set(start,0);open.set(start,h(si,sj));
-    while(open.size){
-      let cur=-1,best=1e9;for(const[k,v]of open)if(v<best){best=v;cur=k;}
-      open.delete(cur);const ci=cur%W,cj=(cur/W)|0;
-      if(ci===ti&&cj===tj){const path:THREE.Vector3[]=[];let k=cur;
-        while(k!==undefined){const i=k%W,j=(k/W)|0;
-          path.push(blenderToWorld((i+0.5)*CELL,(j+0.5)*CELL,1.62));k=came.get(k)!;}
-        return path.reverse().filter((_,idx,a)=>idx%3===0||idx===a.length-1);}
-      for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-        const ni=ci+di,nj=cj+dj;if(!free(ni,nj))continue;
-        if(di&&dj&&(!free(ci+di,cj)||!free(ci,cj+dj)))continue;
-        const nk=nj*W+ni,ng=(gs.get(cur)??0)+Math.hypot(di,dj);
-        if(ng<(gs.get(nk)??1e9)){gs.set(nk,ng);came.set(nk,cur);open.set(nk,ng+h(ni,nj));}}}
+  private walls=buildEdges();private cache=new Map<string,Uint8Array>();
+  private near(list:Edge[],bx:number,by:number,r:number){
+    return list.some(e=>{const along=e.axis==='y'?bx:by,across=Math.abs((e.axis==='y'?by:bx)-e.coord),d=Math.max(e.a-along,0,along-e.b);return across*across+d*d<r*r;});}
+  /** closed = foyer pair shut; sliding glass still opens by proximity, exactly as in walk mode */
+  private grid(foyerOpen:boolean){
+    const key=foyerOpen+'|'+occupancyVersion(),hit=this.cache.get(key);if(hit)return hit;
+    const doors=doorSegments(id=>id!=='foyer'||foyerOpen),g=new Uint8Array(W*H);
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const bx=(i+.5)*C,by=(j+.5)*C;
+      g[j*W+i]=!CELLS.some(c=>bx>=c.x0&&bx<=c.x1&&by>=c.y0&&by<=c.y1)||this.near(this.walls,bx,by,R)||this.near(doors,bx,by,R)||occupied(bx,by,R-.05)?1:0;}
+    this.cache.clear();this.cache.set(key,g);return g;}
+  private flood(g:Uint8Array,bx:number,by:number){
+    const seen=new Uint8Array(W*H),q=[Math.floor(by/C)*W+Math.floor(bx/C)];seen[q[0]]=1;
+    while(q.length){const k=q.pop()!,i=k%W,j=(k/W)|0;for(const[di,dj]of DIRS){const ni=i+di,nj=j+dj,nk=nj*W+ni;
+      if(ni<0||nj<0||ni>=W||nj>=H||seen[nk]||g[nk]||(di&&dj&&(g[j*W+ni]||g[nj*W+i])))continue;seen[nk]=1;q.push(nk);}}
+    return seen;}
+  /** Flood fill from the foyer with a 0.20 m body. A spot counts only if its exact cell, or one within 0.3 m, is reached. */
+  runWalkTest(foyerOpen=true){
+    const g=this.grid(foyerOpen),seen=this.flood(g,standingSpots[0].bx,standingSpots[0].by),miss:{spot:string;blockedBy:string}[]=[];
+    for(const s of standingSpots){let ok=false;
+      for(let j=-3;j<=3&&!ok;j++)for(let i=-3;i<=3;i++)if(i*i+j*j<=9&&seen[(Math.floor(s.by/C)+j)*W+Math.floor(s.bx/C)+i]){ok=true;break;}
+      if(!ok)miss.push({spot:s.id,blockedBy:occupied(s.bx,s.by,R)?'furniture at the spot':'no route from the foyer'});}
+    return{doorsOpen:foyerOpen,reachedSpots:standingSpots.length-miss.length,totalSpots:standingSpots.length,unreachable:miss,
+      stuckEvents:miss.length,bodyRadiusM:R,gridM:C,furnitureCells:occupancy.reduce((a,b)=>a+b,0)};}
+  /** ASCII map for debugging: # wall/void, o furniture, . walkable, space = unreachable */
+  dump(foyerOpen=true){const g=this.grid(foyerOpen),seen=this.flood(g,standingSpots[0].bx,standingSpots[0].by),rows:string[]=[];
+    for(let j=H-1;j>=0;j-=1){let r='';for(let i=0;i<W;i++)r+=seen[j*W+i]?'.':occupancy[j*W+i]?'o':g[j*W+i]?'#':' ';rows.push(r);}return rows.join('\n');}
+  /** A* to the clicked point, or to the nearest free cell within 0.8 m of it */
+  findPath(from:THREE.Vector3,to:THREE.Vector3,foyerOpen=true):THREE.Vector3[]{
+    const g=this.grid(foyerOpen),snap=(p:THREE.Vector3)=>{const i=Math.floor((p.x+10)/C),j=Math.floor((6.9-p.z)/C);let best=-1,bd=99;
+      for(let b=-8;b<=8;b++)for(let a=-8;a<=8;a++){const x=i+a,y=j+b,d=a*a+b*b;if(x>=0&&y>=0&&x<W&&y<H&&!g[y*W+x]&&d<bd){bd=d;best=y*W+x;}}return best;};
+    const s=snap(from),t=snap(to);if(s<0||t<0)return[];
+    const ti=t%W,tj=(t/W)|0,gs=new Float32Array(W*H).fill(1e9),came=new Int32Array(W*H).fill(-1),done=new Uint8Array(W*H);
+    const heap:[number,number][]=[[0,s]];gs[s]=0;
+    const push=(f:number,k:number)=>{heap.push([f,k]);let i=heap.length-1;while(i&&heap[(i-1)>>1][0]>heap[i][0]){const p=(i-1)>>1;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
+    const pop=()=>{const top=heap[0],l=heap.pop()!;if(heap.length){heap[0]=l;let i=0;for(;;){let m=i;for(const c of[2*i+1,2*i+2])if(c<heap.length&&heap[c][0]<heap[m][0])m=c;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top[1];};
+    while(heap.length){const k=pop();if(done[k])continue;done[k]=1;
+      if(k===t){const path:THREE.Vector3[]=[];for(let p=k;p>=0;p=came[p])path.push(blenderToWorld((p%W+.5)*C,(((p/W)|0)+.5)*C,1.62));
+        return path.reverse().filter((_,i,a)=>i%3===0||i===a.length-1);}
+      const i=k%W,j=(k/W)|0;
+      for(const[di,dj]of DIRS){const ni=i+di,nj=j+dj,nk=nj*W+ni;if(ni<0||nj<0||ni>=W||nj>=H||g[nk]||(di&&dj&&(g[j*W+ni]||g[nj*W+i])))continue;
+        const c=gs[k]+Math.hypot(di,dj);if(c<gs[nk]){gs[nk]=c;came[nk]=k;push(c+Math.hypot(ni-ti,nj-tj),nk);}}}
     return[];}
 }

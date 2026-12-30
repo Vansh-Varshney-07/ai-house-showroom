@@ -1,0 +1,31 @@
+// Every view that gets checked by eye. d = the debug API exposed by the page.
+const P=['isometric','top-down','foyer','puja','living-dining','deck-pool','master-suite','junior-suite','kitchen','bed3-gaming','baths-closets'];
+const D=f=>page=>page.evaluate(`(async()=>{const d=window.__SHOWROOM_DEBUG__;${f}})()`);
+export const SHOTS=[
+ ...P.map(p=>({name:p,preset:p})),
+ {name:'foyer-open',preset:'foyer',run:D('d.doors.setOpen(true,true)')},
+ {name:'day',run:D('d.setMood("DAY",true)')},{name:'night',run:D('d.setMood("NIGHT",true)')},
+ {name:'night-lamps-off',run:D('d.setMood("NIGHT",true);d.setLamps(false)'),wait:1500},
+ {name:'mid-crossfade',run:D('d.setMood("NIGHT")'),wait:450},
+ {name:'curtains-open',preset:'living-dining',run:D('d.goPreset("master-suite",true)')},
+ {name:'curtains-drawn',preset:'master-suite',run:D('d.curtains.set(true,true)')},
+ {name:'concept1',run:D('d.concepts.set("c1")')},{name:'concept3',run:D('d.concepts.set("c3")')},
+ {name:'photoreal-wipe',preset:'living-dining',run:p=>p.keyboard.press('r')},
+ {name:'plan2d',run:async p=>{await p.click('#moreBtn');await p.click('#plan2dBtn');}},
+ {name:'plan-to-3d',run:async p=>{await p.click('#moreBtn');await p.click('#plan2dBtn');await p.click('[data-cell=Bedroom1] .hit',{force:true});},wait:900},
+ {name:'finishes',run:async p=>{await p.click('#moreBtn');await p.click('#finishesBtn');await p.click('[data-cat=floor][data-i="7"]');await p.click('[data-cat=cabinet][data-i="3"]');}},
+ {name:'more-menu',run:p=>p.click('#moreBtn')},
+ {name:'hover-tooltip',run:p=>p.mouse.move(560,330)},
+ {name:'welcome',query:' ',wait:1200},{name:'fly-home',query:' ',run:async p=>{await p.click('#wDoll');},wait:1300},
+ {name:'tour-stop',run:async p=>{await p.click('#startTour');await p.click('#tourNext');await p.click('#tourNext');},wait:3000},
+ ...[['walk-foyer','foyer'],['walk-living','living'],['walk-kitchen','kitchen'],['walk-master','master'],['walk-bed3','bed3'],['walk-puja','puja']].map(([name,id])=>({name,run:D(`d.enterWalk();d.goSpot(d.standingSpots.findIndex(s=>s.id==="${id}")+1)`)})),
+ {name:'walk-deck-day',run:D('d.setMood("DAY",true);d.enterWalk();d.goSpot(d.standingSpots.findIndex(s=>s.id==="deck")+1)')},
+ {name:'walk-deck-night',run:D('d.setMood("NIGHT",true);d.enterWalk();d.goSpot(d.standingSpots.findIndex(s=>s.id==="deck")+1);d.walk.yaw=-1.2')},
+ {name:'mobile',vp:{width:390,height:844},touch:true,dpr:2},
+ {name:'mobile-drawer',vp:{width:390,height:844},touch:true,dpr:2,run:p=>p.tap('#presetsToggle')},
+ {name:'mobile-tap',vp:{width:390,height:844},touch:true,dpr:2,run:p=>p.touchscreen.tap(200,420)},
+ {name:'mobile-walk',vp:{width:390,height:844},touch:true,dpr:2,run:D('d.enterWalk()')},
+ {name:'mobile-tour',vp:{width:390,height:844},touch:true,dpr:2,run:p=>p.tap('#startTour'),wait:2000},
+ {name:'og',vp:{width:1200,height:630},run:p=>p.evaluate(()=>{document.querySelectorAll('.card').forEach(e=>e.style.visibility='hidden');})},
+ {name:'w1366',vp:{width:1366,height:768}},{name:'w1920',vp:{width:1920,height:1080}},
+];

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {markFurniture} from '../camera/occupancy';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 /** Part 8.5: organic procedural plants replacing green cylinder proxies.
  *  3 prototypes (olive/ficus tree, areca palm, hedge trough) built from
@@ -10,7 +11,7 @@ export function tickFoliageWind(t:number,reduced:boolean){
 function sprigTexture(palm=false){
   const c=document.createElement('canvas');c.width=c.height=128;
   const x=c.getContext('2d')!;x.clearRect(0,0,128,128);
-  const tones=['#365532','#4a6b3e','#2c4928','#607f4c'];
+  const tones=['#5d7650','#728a5e','#4d6544','#8a9c70'];
   let seed=palm?7:3;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   if(palm){ // serrated frond: central rib + leaflets
     x.strokeStyle='#3d5c33';x.lineWidth=3;x.beginPath();
@@ -33,7 +34,7 @@ function sprigTexture(palm=false){
   tex.anisotropy=4;return tex;}
 function leafMaterial(palm=false){
   const m=new THREE.MeshStandardMaterial({map:sprigTexture(palm),
-    alphaTest:.42,side:THREE.DoubleSide,roughness:0.55,envMapIntensity:.26});
+    alphaTest:.42,side:THREE.DoubleSide,roughness:0.55,envMapIntensity:.3});
   m.onBeforeCompile=sh=>{sh.uniforms.uWind=windUniform;
     sh.vertexShader='uniform float uWind;\n'+sh.vertexShader.replace(
       '#include <begin_vertex>',
@@ -48,21 +49,17 @@ function leafMaterial(palm=false){
 interface PlantSpec{kind:'olive'|'palm'|'hedge';x:number;y:number;s?:number;rot?:number;len?:number}
 // Blender coords (x, y); group children use x, z=-y like baseShell
 const PLANTS:PlantSpec[]=[
-  // BalconyNorthWest garden
-  {kind:'olive',x:1.25,y:12.35,s:0.84},{kind:'palm',x:3.35,y:12.85,s:0.73},
-  {kind:'olive',x:5.65,y:12.3,s:0.77},{kind:'hedge',x:3.35,y:13.32,len:5.6},
-  {kind:'hedge',x:0.35,y:12.1,len:2.2,rot:Math.PI/2},
-  // BalconyNorthBed1 + east strips
-  {kind:'olive',x:15.45,y:12.35,s:0.77},{kind:'palm',x:18.35,y:12.6,s:0.69},
-  {kind:'hedge',x:16.8,y:13.32,len:4.2},
-  {kind:'palm',x:19.58,y:12.4,s:0.58},{kind:'hedge',x:19.6,y:9.6,len:2.6,rot:Math.PI/2},
-  {kind:'olive',x:19.58,y:7.45,s:0.55},
-  {kind:'hedge',x:19.6,y:2.3,len:2.8,rot:Math.PI/2},{kind:'palm',x:19.58,y:3.65,s:0.58},
-  // DeckPool corners/troughs (clear of pool + loungers)
-  {kind:'olive',x:7.25,y:13.25,s:0.69},{kind:'palm',x:13.95,y:13.25,s:0.66},
-  {kind:'hedge',x:10.6,y:13.42,len:4.6},
-  // DrawingWest gallery olive + PassageWest accent
-  {kind:'olive',x:6.15,y:6.35,s:0.62},{kind:'palm',x:0.55,y:6.45,s:0.58}];
+  // garden deck off bedroom 3
+  {kind:'olive',x:0.6,y:13.05,s:0.95},{kind:'palm',x:3.35,y:13.1,s:0.9},{kind:'olive',x:6.15,y:13.05,s:0.9},{kind:'palm',x:0.55,y:11.05,s:0.85},
+  // master decks
+  {kind:'olive',x:14.95,y:13.1,s:0.95},{kind:'palm',x:16.9,y:13.15,s:0.85},{kind:'olive',x:19.5,y:13.1,s:0.95},
+  {kind:'hedge',x:19.74,y:9.9,len:2.2,rot:Math.PI/2},
+  // junior balcony
+  {kind:'hedge',x:19.74,y:2.3,len:2.4,rot:Math.PI/2},
+  // pool deck corners
+  {kind:'olive',x:7.15,y:11.25,s:0.9},{kind:'palm',x:14.02,y:12.05,s:0.8},{kind:'hedge',x:8.45,y:14.82,len:2.6},
+  // interior: living corners by the glass, gallery and passage
+  {kind:'olive',x:7.55,y:9.6,s:0.8},{kind:'olive',x:13.75,y:9.6,s:0.82},{kind:'olive',x:6.15,y:6.3,s:0.75},{kind:'palm',x:0.6,y:6.3,s:0.75}];
 export function buildOrganicFoliage(){
   const g=new THREE.Group();g.name='part85_organic_foliage';
   let seed=12345;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
@@ -90,13 +87,13 @@ export function buildOrganicFoliage(){
       dummy.position.set(cx+rr*Math.sin(ph)*Math.cos(th),
         cy+rr*Math.cos(ph)*0.78,cz+rr*Math.sin(ph)*Math.sin(th));
       dummy.rotation.set(rnd()*Math.PI,rnd()*Math.PI,rnd()*Math.PI);
-      const s=(palm?0.58:0.28)+rnd()*0.2; // final polish canopy x0.62dummy.scale.set(s,s,s);
+      const s=(palm?0.58:0.28)+rnd()*0.2;dummy.scale.set(s,s,s);
       dummy.updateMatrix();
       (palm?palmMats:leafMats).push(dummy.matrix.clone());}};
   for(const p of PLANTS){
     const s=p.s??1,z=-p.y;
     if(p.kind==='hedge'){
-      const len=p.len??2,rot=p.rot??0;
+      const len=p.len??2,rot=p.rot??0;markFurniture('planter',new THREE.BoxGeometry(len,.6,.42).rotateY(rot).translate(p.x,.3,z));
       pushGeo(potGeos,new THREE.BoxGeometry(len,0.34,0.42),p.x,0.17,z,rot);
       pushGeo(soilGeos,new THREE.BoxGeometry(len-0.06,0.05,0.36),p.x,0.35,z,rot);
       const n=Math.floor(len*17);
@@ -107,6 +104,7 @@ export function buildOrganicFoliage(){
         const sc=0.24+rnd()*0.16;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
         leafMats.push(dummy.matrix.clone());}
       continue;}
+    markFurniture('planter',new THREE.CylinderGeometry(.34*s,.27*s,.6,12).translate(p.x,.3,z));
     const terra=p.kind==='olive'&&rnd()>.5;
     // beveled planter: tapered cylinder + lip + soil + pebbles
     pushGeo(terra?terraGeos:potGeos,
@@ -135,7 +133,7 @@ export function buildOrganicFoliage(){
       for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2+rnd()*0.4;
         dummy.position.set(p.x+Math.cos(a)*0.3*s,1.28*s,z+Math.sin(a)*0.3*s);
         dummy.rotation.set(Math.sin(a)*0.85,a,Math.cos(a)*0.85);
-        const sc=0.72*s; // palm total ~1.35-1.65mdummy.scale.set(sc,sc,sc);dummy.updateMatrix();
+        const sc=0.72*s;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
         palmMats.push(dummy.matrix.clone());}
       leafCluster(p.x,1.12*s,z,0.27*s,16,true);
     }
@@ -145,9 +143,9 @@ export function buildOrganicFoliage(){
     const geo=mergeGeometries(geos,false);if(!geo)return;
     const m=new THREE.Mesh(geo,mat);m.name=name;
     m.castShadow=m.receiveShadow=true;g.add(m);};
-  merged(potGeos,new THREE.MeshStandardMaterial({color:0x3f3d3a,roughness:.88,envMapIntensity:.25}),
+  merged(potGeos,new THREE.MeshStandardMaterial({color:0x8d8579,roughness:.88,envMapIntensity:.25}),
     'part85_planters_charcoal');
-  merged(terraGeos,new THREE.MeshStandardMaterial({color:0x8e5a40,roughness:.86,envMapIntensity:.28}),
+  merged(terraGeos,new THREE.MeshStandardMaterial({color:0xb07a58,roughness:.86,envMapIntensity:.28}),
     'part85_planters_terracotta');
   merged(trunkGeos,new THREE.MeshStandardMaterial({color:0x5a4332,roughness:.92,envMapIntensity:.2}),
     'part85_trunks');
@@ -157,7 +155,7 @@ export function buildOrganicFoliage(){
     const geo=new THREE.PlaneGeometry(1,1);
     const im=new THREE.InstancedMesh(geo,leafMaterial(palm),mats.length);
     mats.forEach((m,i)=>im.setMatrixAt(i,m));
-    im.name=name;im.castShadow=false; // alpha cards: shadow pass too costlyim.receiveShadow=false;
+    im.name=name;im.castShadow=true;im.receiveShadow=false;
     im.instanceMatrix.needsUpdate=true;g.add(im);};
   instanced(leafMats,false,'part85_leaf_cards');
   instanced(palmMats,true,'part85_palm_fronds');

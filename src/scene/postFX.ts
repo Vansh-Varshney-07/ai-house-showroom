@@ -5,7 +5,8 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
-import {MOODS,type Mood} from './lightingRig';
+import {MOODS,type MoodSpec} from './lightingRig';
+import {takeShadowFrame} from './shadows';
 import {RANDOMNESS_ENABLED} from '../materials/randomness';
 /** Randomness proof: whisper of film grain + vignette (photo, not CG-clean).
  * Runs after OutputPass in sRGB space; HUD is DOM so readability is untouched.
@@ -32,7 +33,7 @@ export class PostFX{
   gtaoEnabled=true; private fpsAcc=0;private fpsN=0;private lowTime=0;
   constructor(private renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera){
     const w=innerWidth,h=innerHeight;
-    this.composer=new EffectComposer(renderer);
+    this.composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(w*renderer.getPixelRatio(),h*renderer.getPixelRatio(),{type:THREE.HalfFloatType,samples:w<768?0:4}));
     this.renderPass=new RenderPass(scene,camera);this.composer.addPass(this.renderPass);
     this.gtao=new GTAOPass(scene,camera,Math.floor(w*.75),Math.floor(h*.75));
     this.gtao.output=GTAOPass.OUTPUT.Default;this.gtao.blendIntensity=MOODS.GOLDEN.gtao*0.75;
@@ -54,17 +55,20 @@ export class PostFX{
     this.grainPass.enabled=RANDOMNESS_ENABLED&&!ortho&&this.gtaoEnabled;}
   setLowTier(){this.gtaoEnabled=false;this.gtao.enabled=false;this.bloom.enabled=false;
     this.grainPass.enabled=false;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.resize();}
-  setMood(mood:Mood){const s=MOODS[mood];this.gtao.blendIntensity=s.gtao*0.75;
-    if(this.gtaoEnabled){this.bloom.strength=s.bloom;this.bloom.threshold=s.bloomThreshold;
-      this.bloom.radius=s.bloomRadius;this.bloom.enabled=s.bloom>0;}}
-  resize(){this.composer.setSize(innerWidth,innerHeight);
-    this.composer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<768?1.5:2));}
+    this.setPixelRatio(Math.min(this.ratio,1.5));}
+  /** one place owns resolution: canvas and every pass stay in step */
+  setPixelRatio(r:number){this.ratio=this.gtaoEnabled?r:Math.min(r,1.5);this.renderer.setPixelRatio(this.ratio);this.composer.setPixelRatio(this.ratio);}
+  private ratio=Math.min(devicePixelRatio,2);
+  /** follows the lighting crossfade frame by frame */
+  blend(s:MoodSpec){this.gtao.blendIntensity=s.gtao;
+    if(this.gtaoEnabled){this.bloom.strength=s.bloom;this.bloom.threshold=s.bloomThreshold;this.bloom.radius=s.bloomRadius;this.bloom.enabled=s.bloom>.005;}}
+  resize(){this.composer.setSize(innerWidth,innerHeight);}
   render(dt:number){
     if(this.gtaoEnabled&&dt>0){this.fpsAcc+=dt;this.fpsN++;
       if(this.fpsAcc>=1){const fps=this.fpsN/this.fpsAcc;this.fpsAcc=0;this.fpsN=0;
-        this.lowTime=fps<30?this.lowTime+1:0;if(this.lowTime>=2)this.setLowTier();}}
+        this.lowTime=fps<24?this.lowTime+1:0;if(this.lowTime>=4&&!navigator.webdriver)this.setLowTier();}}
     this.elapsed+=dt;
     (this.grainPass.uniforms.uTime as {value:number}).value=this.elapsed;
+    if(takeShadowFrame())this.renderer.shadowMap.needsUpdate=true;
     this.composer.render();}
 }

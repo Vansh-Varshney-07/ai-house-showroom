@@ -4,151 +4,148 @@ import {loadGLB} from '../engine/assetLoader';
 import {upgradeLoadedMaterials,shadowPolicy} from '../materials/upgradeLoadedMaterials';
 import {MODEL_PACKS} from './manifest';
 import {showLoaderOverlay,setLoaderProgress,hideLoaderOverlay} from '../ui/loaderOverlay';
-import {bboxOf} from './bboxAlign';
-import {CELLS} from '../camera/worldCoords';
+import {requestShadows} from '../scene/shadows';
+import {markFurniture} from '../camera/occupancy';
 import type {CutawayController} from '../interaction/cutawayController';
 
-/** Part 8: remaining 6 GLB packs. Transforms from build_whole_build_assembly_v5
- *  (loc/scale) except deck (fit DeckPool cell) and rooms-123 (fit dressing/
- *  wardrobe/washroom cluster; three rooms exported overlapping at origin).
- *  Kitchen pack geometry sits west/centre, clear of hero puja niche (puja
- *  provided by core pack, no duplication). Bed3 gaming dx+0.25 baked at export.
- *  Static meshes merged by upgraded material; proxies in target cells hidden
- *  only after each pack loads (fallback = proxies remain). */
-interface PackDef{id:string;s:number;sy?:number;ox:number;oz:number;oy?:number;cells:string[]}
-const PACKS:PackDef[]=[ // Part 8.5: deck first, streams parallel with hero
- {id:'deck-pool',s:0.407,sy:0.36,ox:6.52,oz:-9.91,oy:-0.09,cells:['DeckPool']}, // final polish 1.26x XZ, height capped, centred in DeckPool
- {id:'kitchen-pantry',s:0.64,ox:0.05,oz:-0.5,cells:['KitchenBlock','KitchenUtility']},
- {id:'bed1-upper',s:0.78,ox:14.45,oz:-4.57,cells:['Bedroom1','BathWardrobeEast']}, // west-wall flush
- {id:'bed2-lower',s:0.72,ox:16.45,oz:-2.3,cells:['Bedroom2']},
- {id:'rooms-123',s:1.08,ox:12.85,oz:-2.05,cells:['Dressing','WardrobeSouth','WashroomSouth']},
- {id:'bed3-gaming',s:0.78,ox:0.05,oz:-6.95,cells:['Bed3Block']}];
-const TALL=/Wardrobe|Almirah|Closet|Mirror|Headboard|Pergola|Cabinet|Shutter|TVWall|MediaWall|Jaali|Frame_|Carcass|Cornice|Storage|Makeup|OpenShelf|WallCab|Appliance|Divider|Post|Beam/i;
-const KEEP=/^(Wall|WallCap|AOSkirt|CellFoundation|BasePlinth|TeakBorder|Floor_|SlidingGlass|DeckGlassRail|hero_|zone_|proxy_|part85_)/;
-export interface ZoneStats{loaded:string[];failed:string[];meshCount:number;triangles:number;
-  hiddenProxies:number;groups:Record<string,string>}
+/** Six streamed room packs. Every pack is split into named items; each item is baked into plan
+ *  coordinates, so rooms can be placed individually even when one GLB contains several of them. */
+interface Src{name:string;parent:string;mat:string;index:number;box:THREE.Box3}
+/** Fit the item's own bounding box into this plan rectangle. rot = quarter turns counter-clockwise. */
+interface Fit{x0:number;y0:number;x1:number;y1:number;h:number;rot?:0|1|2|3;z?:number}
+interface Move{dx?:number;dy?:number;turn?:boolean}
+interface Item{id:string;match:(s:Src)=>boolean;fit?:Fit;move?:Move;copies?:Fit[];drop?:boolean;below?:number}
+interface PackDef{id:string;s:number;ox:number;oz:number;oy?:number;items?:Item[]}
+const n=(re:RegExp)=>(s:Src)=>re.test(s.name);
+const under=(p:string)=>(s:Src)=>s.parent.startsWith(p);
+const PACKS:PackDef[]=[
+ {id:'deck-pool',s:0.407,ox:6.52,oz:-9.91,oy:0.04,items:[
+   // Pool keeps its true 3.9 x 2.3 m size (was shown at 40%).
+   {id:'pool',match:n(/^(Coping|PoolWall|Bench|FloorGrout|FloorDrain|Water|Overflow|UWLight|Jet)/),
+     fit:{x0:10.25,y0:12.62,x1:14.15,y1:14.86,h:0.52}},
+   {id:'chairs',match:s=>s.parent.startsWith('Master_House_Chair')||s.name==='Table_Top',
+     fit:{x0:12.15,y0:10.72,x1:13.75,y1:12.32,h:0.72,rot:1}},
+   {id:'loungers',match:n(/^(Lounger\d*_(slat|back\d|pillow)|SideTableMid|SideTableEast_top)/),
+     fit:{x0:15.0,y0:11.35,x1:16.6,y1:12.95,h:0.62},copies:[{x0:4.0,y0:11.35,x1:5.6,y1:12.95,h:0.62}]},
+   {id:'pergola',match:s=>s.box.min.x>.3&&s.box.max.x<6.3&&-s.box.min.z<6.1&&-s.box.max.z>2.4&&!/Fern|Sheer|Rail|Fascia/.test(s.name),
+     fit:{x0:6.95,y0:12.45,x1:9.95,y1:14.75,h:1.95}},
+   {id:'rest',match:()=>true,drop:true}]}, // miniature bar, fireplace, green wall and duplicate railings
+ {id:'kitchen-pantry',s:0.64,ox:0.05,oz:-0.5,items:[
+   {id:'tower',match:s=>-s.box.max.z*.64+.5>3.3&&s.box.min.x*.64+.05>4.42&&s.box.max.x*.64+.05<5.84,move:{dx:-0.52,dy:-2.98,turn:true}}, // was standing in the kitchen doorway
+   {id:'pantryShelf',match:under('41_PantryShelving'),move:{dx:0.02}},
+   {id:'pantryCab',match:n(/^(Back|Cornice\.001|Glass0|FrameH0|Counter|Backsplash|CanLid0|Book[012]|Bowl|UnderCabinetLED)$/)},
+   {id:'pendant',match:n(/^Pendant/),drop:true},
+   {id:'pulls',match:n(/^DrawerPull/),move:{},below:0.95}, // the pendant rods are joined to the drawer pulls in this mesh
+   {id:'breakfast',match:s=>{const x=(s.box.min.x+s.box.max.x)*.32+.05,y=.5-(s.box.min.z+s.box.max.z)*.32;return x>4.5&&x<5.8&&y<2.5;},move:{dx:-0.1,dy:0.4}},
+   {id:'utility',match:s=>.05+.64*(s.box.min.x+s.box.max.x)/2>5.85&&.5-.64*(s.box.min.z+s.box.max.z)/2>2.3,move:{dy:-1.85}}]},
+ {id:'bed1-upper',s:0.78,ox:14.45,oz:-4.57,items:[
+   {id:'longAlmirah',match:under('ClosetLongAlmirah'),fit:{x0:14.47,y0:5.0,x1:14.98,y1:7.1,h:1.88}}, // clears the corridor door
+   {id:'almirah2',match:under('ClosetMediumAlmirah2'),move:{dy:0.28}}]},
+ {id:'bed2-lower',s:0.72,ox:16.45,oz:-2.3,items:[
+   {id:'shell',match:n(/^(Wall_|Floor|PlankGroove)/),drop:true}]}, // duplicate floor and half-walls
+ // Three rooms were exported on top of each other at the origin; separate them by export order.
+ {id:'rooms-123',s:1,ox:0,oz:0,items:[
+   {id:'dressingStorage',match:s=>s.index<125&&/^(Storage|StoreBox|Folded)/.test(s.name),fit:{x0:12.45,y0:3.12,x1:12.79,y1:4.0,h:1.75}},
+   {id:'dressingClutter',match:s=>s.index<125&&/^(Basket|E_Back)/.test(s.name),drop:true}, // stood in the only way through to the bath lobby
+   {id:'dressing',match:s=>s.index<125,fit:{x0:11.36,y0:2.62,x1:12.36,y1:3.82,h:1.62}},
+   {id:'closetMirror',match:s=>s.index<401&&/^Mirror/.test(s.name),fit:{x0:12.9,y0:3.08,x1:12.94,y1:3.56,h:1.7}},
+   {id:'closet',match:s=>s.index<401,fit:{x0:12.96,y0:2.36,x1:14.34,y1:4.04,h:1.95}},
+   {id:'washroom',match:()=>true,fit:{x0:12.47,y0:0.07,x1:14.33,y1:2.23,h:1.85,rot:2}}]},
+ {id:'bed3-gaming',s:0.78,ox:0.05,oz:-6.95,items:[
+   {id:'northRail',match:s=>/^(GlassPanel|RailPost|Handrail)/.test(s.name)&&-s.box.max.z>4.42,drop:true}, // replaced by the glazed wall
+   // the pack packs a lounge, spare couch and planters into the walkway: keep the route from both doors to the garden clear
+   {id:'spare',match:n(/^(Couch_|Bench_(Base|Brass|Channel|Cushion|Foot|Leg|Pip|Top)|Footrest|PlanterNorth|BalconyRug|Table_|Seat_|RoundPot)/),drop:true},
+   {id:'lounge',match:n(/^LoungeSeat/),fit:{x0:2.55,y0:9.75,x1:3.75,y1:10.3,h:0.8}},
+   {id:'tv',match:s=>{const x=(s.box.min.x+s.box.max.x)*.39+.05,y=6.95-(s.box.min.z+s.box.max.z)*.39;return x>.98&&x<1.42&&y>7.44&&y<9.36;},move:{dy:0.28}},
+   {id:'desk',match:s=>{const x=(s.box.min.x+s.box.max.x)*.39+.05,y=6.95-(s.box.min.z+s.box.max.z)*.39;return x>1.2&&x<2.33&&y<7.6;},move:{dx:-0.33}},
+   {id:'bed',match:s=>{const x=(s.box.min.x+s.box.max.x)*.39+.05,y=6.95-(s.box.min.z+s.box.max.z)*.39;return x>2.0&&x<3.8&&y>7.2&&y<9.2;},move:{dy:0.34}},
+   {id:'console',match:s=>{const x=(s.box.min.x+s.box.max.x)*.39+.05,y=6.95-(s.box.min.z+s.box.max.z)*.39;return x>4.4&&y>9.9;},move:{dy:0.18}}]}]; // was inside the bed
+export interface ZoneStats{loaded:string[];failed:string[];meshCount:number;triangles:number;hiddenProxies:number;groups:Record<string,string>}
 const stats:ZoneStats={loaded:[],failed:[],meshCount:0,triangles:0,hiddenProxies:0,groups:{}};
 export const getZoneStats=()=>({...stats,loaded:[...stats.loaded],failed:[...stats.failed]});
 
-function normalizeGeo(mesh:THREE.Mesh):THREE.BufferGeometry{
+/** keep position/normal/uv only so differently exported meshes can merge */
+export function cleanGeometry(mesh:THREE.Mesh):THREE.BufferGeometry{
   let g=mesh.geometry.clone();g.applyMatrix4(mesh.matrixWorld);
-  for(const name of Object.keys(g.attributes))
-    if(!['position','normal','uv'].includes(name))g.deleteAttribute(name);
+  for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);
   if(!g.attributes.normal)g.computeVertexNormals();
-  if(!g.attributes.uv){const n=g.attributes.position.count;
-    g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));}
+  if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(boxUv(g),2));
   if(!g.index)g=mergeVertices(g);
   return g;}
+/** metric box-projected UVs, so untextured exports still show wood grain and stone veins */
+export function boxUv(g:THREE.BufferGeometry){
+  const p=g.attributes.position,nr=g.attributes.normal,uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){
+    const ax=Math.abs(nr.getX(i)),ay=Math.abs(nr.getY(i)),az=Math.abs(nr.getZ(i));
+    if(ay>=ax&&ay>=az){uv[i*2]=p.getX(i)*.6;uv[i*2+1]=p.getZ(i)*.6;}
+    else if(ax>=az){uv[i*2]=p.getY(i)*.6;uv[i*2+1]=p.getZ(i)*.6;}
+    else{uv[i*2]=p.getY(i)*.6;uv[i*2+1]=p.getX(i)*.6;}}
+  return uv;}
+function fitMatrix(b:THREE.Box3,f:Fit){
+  const turn=new THREE.Matrix4().makeRotationY((f.rot??0)*Math.PI/2),r=b.clone().applyMatrix4(turn),size=r.getSize(new THREE.Vector3());
+  const sx=(f.x1-f.x0)/size.x,sz=(f.y1-f.y0)/size.z,sy=f.h/size.y;
+  return new THREE.Matrix4().makeTranslation(f.x0-r.min.x*sx,(f.z??0)-r.min.y*sy,-f.y1-r.min.z*sz)
+    .multiply(new THREE.Matrix4().makeScale(sx,sy,sz)).multiply(turn);}
+function moveMatrix(b:THREE.Box3,m:Move){
+  const c=b.getCenter(new THREE.Vector3()),t=new THREE.Matrix4().makeTranslation(m.dx??0,0,-(m.dy??0));
+  if(!m.turn)return t;
+  return t.multiply(new THREE.Matrix4().makeTranslation(c.x,0,c.z)).multiply(new THREE.Matrix4().makeRotationY(Math.PI))
+    .multiply(new THREE.Matrix4().makeTranslation(-c.x,0,-c.z));}
+const NEVER_CLIP=/Leaf|Plant|Tree|Fern|Post|Beam|Brace|Slat|Purlin|Rafter|Pergola/i;
+/** above = whole object hangs above the cutaway slice; tall = crosses it; low = furniture */
+export function heightClass(name:string,min:number,max:number):'above'|'tall'|'low'{
+  if(NEVER_CLIP.test(name)&&!/Lattice/.test(name))return'low';
+  return min>1.14?'above':max>1.3?'tall':'low';}
 
-/** Final polish: kitchen pendant brass is material-joined into DrawerPull_0_0 etc.
- * Extract triangles in the pendant column zone (over island, y>1.42 pack-local)
- * into a hide-in-cutaway bucket; grounded decor stays. */
-function splitPendant(geo:THREE.BufferGeometry):[THREE.BufferGeometry|null,THREE.BufferGeometry|null]{
-  const g=geo.index?geo.toNonIndexed():geo;
-  const pos=g.attributes.position,rest:number[]=[],pend:number[]=[];
-  const attrs=['position','normal','uv'].filter(a=>g.attributes[a]);
-  const data:Record<string,number[]>={};attrs.forEach(a=>data[a]=[]);
-  const pdata:Record<string,number[]>={};attrs.forEach(a=>pdata[a]=[]);
-  for(let i=0;i<pos.count;i+=3){
-    const cx=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3;
-    const cy=(pos.getY(i)+pos.getY(i+1)+pos.getY(i+2))/3;
-    const cz=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;
-    const bx=0.05+0.64*cx,by=0.5-0.64*cz;
-    const doorCut=bx>4.68&&bx<5.9&&by>3.28&&by<4.18&&cy<3.4; // kitchen entry beside Puja: counter run ends before doorway
-    if(doorCut)continue;
-    const isP=cy>1.42&&cx>4.25&&cx<6.65&&cz>-3.1&&cz<-2.6;
-    const dst=isP?pdata:data;
-    for(const a of attrs){const at=g.attributes[a] as THREE.BufferAttribute;
-      for(let k=0;k<3;k++)for(let c=0;c<at.itemSize;c++)
-        dst[a].push(at.getComponent(i+k,c));}}
-  const build=(d:Record<string,number[]>)=>{
-    if(!d.position.length)return null;
-    const out=new THREE.BufferGeometry();
-    for(const a of attrs)out.setAttribute(a,
-      new THREE.BufferAttribute(new Float32Array(d[a]),g.attributes[a].itemSize));
-    return out;};
-  void rest;void pend;
-  return[build(data),build(pdata)];}
+/** drops triangles that lie entirely above h metres */
+function keepBelow(g:THREE.BufferGeometry,h:number){const p=g.attributes.position,i=g.index!,out:number[]=[];
+  for(let k=0;k<i.count;k+=3){const t=[i.getX(k),i.getX(k+1),i.getX(k+2)];if(t.some(v=>p.getY(v)<h))out.push(...t);}g.setIndex(out);}
+function hideProxy(root:THREE.Object3D,id:string){const p=root.getObjectByName('proxy_'+id);if(!p)return 0;p.removeFromParent();return 1;}
 
-function hideProxies(root:THREE.Object3D,cellIds:string[]){
-  const cells=CELLS.filter(c=>cellIds.includes(c.id));let hidden=0;
-  root.updateMatrixWorld(true);
-  const gaming=root.getObjectByName('ITEM_32_GamingProxy');
-  if(cellIds.includes('Bed3Block')&&gaming&&gaming.visible){gaming.visible=false;hidden++;}
-  root.traverse(o=>{
-    if(!(o instanceof THREE.Mesh)||!o.visible||KEEP.test(o.name))return;
-    if(o.name.startsWith('hero_'))return;
-    const c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
-    const bx=c.x+10,by=6.9-c.z;
-    if(cells.some(cell=>bx>=cell.x0&&bx<=cell.x1&&by>=cell.y0&&by<=cell.y1)){
-      // kitchen: never hide hero puja niche content (already hero_*) / foyer spill
-      o.visible=false;hidden++;}});
-  return hidden;}
+async function loadPack(def:PackDef,root:THREE.Object3D,cutaway:CutawayController,onBytes:(id:string,n:number)=>void){
+  const pack=MODEL_PACKS.find(p=>p.id===def.id);
+  if(!pack||pack.status!=='ready'){stats.failed.push(def.id+':pending');return;}
+  try{
+    const scene=await loadGLB(pack.url,loaded=>onBytes(def.id,loaded));
+    upgradeLoadedMaterials(scene);scene.updateMatrixWorld(true);
+    const base=new THREE.Matrix4().makeTranslation(def.ox,def.oy??0,def.oz).multiply(new THREE.Matrix4().makeScale(def.s,def.s,def.s));
+    const sources:{o:THREE.Mesh;src:Src;item:Item|null}[]=[];let index=0;
+    scene.traverse(o=>{if(!(o instanceof THREE.Mesh))return;
+      const mat=Array.isArray(o.material)?o.material[0]:o.material;
+      const src:Src={name:o.userData.name??o.name,parent:o.parent?.name??'',mat:mat.name,index:index++,box:new THREE.Box3().setFromObject(o)};
+      sources.push({o,src,item:def.items?.find(i=>i.match(src))??null});});
+    const group=new THREE.Group();group.name='zone_'+def.id;
+    const buckets=new Map<string,{kind:string;mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>();
+    const addItem=(list:typeof sources,m:THREE.Matrix4,below?:number)=>{for(const{o,src}of list){
+      const geo=cleanGeometry(o).applyMatrix4(m);if(below)keepBelow(geo,below);geo.computeBoundingBox();
+      markFurniture(src.name,geo);
+      const b=geo.boundingBox!,kind=heightClass(src.name,b.min.y,b.max.y),mat=Array.isArray(o.material)?o.material[0]:o.material,key=kind+mat.uuid;
+      if(!buckets.has(key))buckets.set(key,{kind,mat,geos:[],names:[]});
+      const e=buckets.get(key)!;e.geos.push(geo);e.names.push(src.name);}};
+    addItem(sources.filter(s=>!s.item),base);
+    for(const item of def.items??[]){
+      const list=sources.filter(s=>s.item===item);if(!list.length||item.drop)continue;
+      const raw=new THREE.Box3();list.forEach(s=>raw.union(s.src.box));
+      if(item.fit)for(const f of[item.fit,...(item.copies??[])])addItem(list,fitMatrix(raw,f));
+      else addItem(list,moveMatrix(raw.clone().applyMatrix4(base),item.move??{}).multiply(base),item.below);}
+    for(const e of buckets.values()){
+      const geo=e.geos.length===1?e.geos[0]:mergeGeometries(e.geos,false);if(!geo){console.warn('[zone] merge failed',def.id,e.names[0]);continue;}
+      const m=new THREE.Mesh(geo,e.mat),pol=shadowPolicy(e.names.join(' '),e.mat);
+      m.name=`zone_${def.id}_${e.kind}_${e.mat.name}`;m.castShadow=pol.cast;m.receiveShadow=pol.receive;group.add(m);
+      if(e.kind==='tall')cutaway.registerTall(m);else if(e.kind==='above')cutaway.registerHideInCutaway(m);
+      stats.meshCount++;stats.triangles+=Math.round((geo.index?geo.index.count:geo.attributes.position.count)/3);}
+    root.add(group);requestShadows(3);
+    const b=new THREE.Box3();group.children.forEach(c=>b.union((c as THREE.Mesh).geometry.boundingBox??new THREE.Box3().setFromBufferAttribute((c as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute)));
+    stats.groups[def.id]=`bx ${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)} by ${(-b.max.z).toFixed(2)}..${(-b.min.z).toFixed(2)} h ${b.max.y.toFixed(2)}`;
+    stats.hiddenProxies+=hideProxy(root,def.id);stats.loaded.push(def.id);
+  }catch(err){stats.failed.push(def.id);console.warn('[zone] failed, proxies remain',def.id,err);}}
 
-export async function loadZonePacks(root:THREE.Object3D,cutaway:CutawayController){
-  for(const def of PACKS){
-    const pack=MODEL_PACKS.find(p=>p.id===def.id);
-    if(!pack||pack.status!=='ready'){stats.failed.push(def.id+':pending');continue;}
-    showLoaderOverlay('LOADING '+def.id.toUpperCase());
-    try{
-      const scene=await loadGLB(pack.url,(loaded,total)=>{
-        setLoaderProgress(Math.min(96,loaded/(total>0?total:pack.sizeBytes)*100),
-          'LOADING '+def.id.toUpperCase());});
-      upgradeLoadedMaterials(scene);scene.updateMatrixWorld(true);
-      const buckets=new Map<string,{tall:boolean;sub:string;mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>();
-      scene.traverse(o=>{
-        if(!(o instanceof THREE.Mesh))return;
-        const mats=Array.isArray(o.material)?o.material:[o.material];
-        const ob=new THREE.Box3().setFromObject(o);
-        const tall=TALL.test(o.name)&&(ob.max.y-ob.min.y)*(def.sy??def.s)>0.55&&!/Leaf|Plant|Tree|Sofa|Bed_|Chair|Table|Island|Counter_Top/i.test(o.name);
-        // Part 8.5 kitchen subgroups: pantry reposition + pendant hide
-        let sub='';
-        if(def.id==='kitchen-pantry'){
-          if(o.parent?.name==='41_PantryShelving_Root')sub='pantryShelf';
-          else if(/^(Back|Cornice\.001|Glass0|FrameH0|Counter|Backsplash|CanLid0|Book0|Book1|Book2|Bowl|UnderCabinetLED)$/.test(o.name))sub='pantryCab';
-          else if(/^Pendant/.test(o.name))sub='pendant';
-          // Puja/utility swap: NE utility meshes move SE, clear of PujaRoom
-          const _c=ob.getCenter(new THREE.Vector3());
-          if(0.05+0.64*_c.x>5.85&&0.5-0.64*_c.z>2.3)sub='utilitySE';}
-        const push=(sb:string,tl:boolean,geo:THREE.BufferGeometry|null)=>{
-          if(!geo)return;
-          const key=`${sb}|${tl?'tall':'static'}|${mats[0].uuid}`;
-          if(!buckets.has(key))buckets.set(key,{tall:tl,sub:sb,mat:mats[0],geos:[],names:[]});
-          const e=buckets.get(key)!;e.geos.push(geo);e.names.push(o.name);};
-        const geo=normalizeGeo(o);
-        if(def.id==='kitchen-pantry'&&sub!=='pantryShelf'&&sub!=='pantryCab'){
-          const[rest,pend]=splitPendant(geo);
-          push(sub,tall,rest);push('pendant',false,pend);
-        }else push(sub,tall,geo);});
-      const group=new THREE.Group();group.name='zone_'+def.id;
-      group.scale.set(def.s,def.sy??def.s,def.s);group.position.set(def.ox,def.oy??0,def.oz);
-      root.add(group);
-      for(const e of buckets.values()){
-        const geo=e.geos.length===1?e.geos[0]:mergeGeometries(e.geos.map(g=>g.index?g.toNonIndexed():g),false);
-        if(!geo)continue;
-        const m=new THREE.Mesh(geo,e.mat);
-        m.name=`zone_${def.id}_${e.tall?'tall_':''}${e.mat.name}`;
-        const pol=shadowPolicy(e.names.join(' '),e.mat);
-        m.castShadow=pol.cast;m.receiveShadow=pol.receive;
-        // Part 8.5 pantry bay: shelving NW bay, cabinets SW bay (pack-local offsets)
-        if(e.sub==='pantryShelf')m.position.set(0.95,0,0.16);
-        if(e.sub==='pantryCab')m.position.set(-0.1,0,-0.64);
-        if(e.sub==='utilitySE')m.position.set(0,0,2.89); // by -1.85m into utility SE
-        if(e.tall){const tg=new THREE.Group();tg.name=m.name+'_group';tg.add(m);
-          group.add(tg);cutaway.registerTall(tg);}
-        else group.add(m);
-        if(e.sub==='pendant')cutaway.registerHideInCutaway(m);
-        stats.meshCount++;
-        stats.triangles+=Math.round((geo.index?geo.index.count:geo.attributes.position.count)/3);}
-      root.updateMatrixWorld(true);
-      const b=bboxOf(group);
-      stats.groups[def.id]=`bx ${(b.min.x+10).toFixed(2)}..${(b.max.x+10).toFixed(2)} `+
-        `by ${(6.9-b.max.z).toFixed(2)}..${(6.9-b.min.z).toFixed(2)} h ${b.max.y.toFixed(2)}`;
-      console.info('[zone]',def.id,stats.groups[def.id]);
-      stats.hiddenProxies+=hideProxies(root,def.cells);
-      stats.loaded.push(def.id);
-    }catch(err){
-      stats.failed.push(def.id);console.warn('[zone] failed, proxies remain',def.id,err);}
-  }
-  setLoaderProgress(100,'SHOWROOM READY');setTimeout(hideLoaderOverlay,400);
+/** All packs download together; each swaps in as soon as it is ready. */
+export async function loadZonePacks(root:THREE.Object3D,cutaway:CutawayController,onPack?:()=>void){
+  const got:Record<string,number>={},total=PACKS.reduce((s,d)=>s+(MODEL_PACKS.find(p=>p.id===d.id)?.sizeBytes??0),0);
+  showLoaderOverlay('LOADING INTERIORS');
+  const progress=(id:string,bytes:number)=>{got[id]=bytes;
+    setLoaderProgress(Math.min(98,Object.values(got).reduce((a,b)=>a+b,0)/total*100),'LOADING INTERIORS');};
+  await Promise.all(PACKS.map(d=>loadPack(d,root,cutaway,progress).then(()=>onPack?.())));
+  setLoaderProgress(100,stats.failed.length?'SOME ROOMS UNAVAILABLE':'SHOWROOM READY');setTimeout(hideLoaderOverlay,500);
   return stats;}

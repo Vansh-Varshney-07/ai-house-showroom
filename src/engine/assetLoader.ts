@@ -30,9 +30,14 @@ export function loadMaster(id:string):Promise<THREE.Group>{
 }
 /** Part 7: direct GLB load with byte progress (DRACO decoder local /draco/). */
 export function loadGLB(url:string,onProgress?:(loaded:number,total:number)=>void):Promise<THREE.Group>{
-  return new Promise((resolve,reject)=>{
+  const load=()=>new Promise<THREE.Group>((resolve,reject)=>{
     gltf.load(url,g=>{stripArtifacts(g.scene);resolve(g.scene);},
-      e=>onProgress?.(e.loaded,e.total),reject);});}
+      e=>onProgress?.(e.loaded,e.total),reject);});
+  const early=prefetched.get(url);if(!early)return load();prefetched.delete(url);
+  return early.then(buf=>buf?gltf.parseAsync(buf,'').then(g=>{onProgress?.(buf.byteLength,buf.byteLength);stripArtifacts(g.scene);return g.scene;}):load());}
+/** starts downloads while the materials are still being painted; a failed one is retried by loadGLB */
+const prefetched=new Map<string,Promise<ArrayBuffer|null>>();
+export function prefetchGLB(urls:string[]){for(const u of urls)prefetched.set(u,fetch(u).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));}
 function massingBlock(w:number,d:number,h:number,label:string){
   placeholders++;
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),

@@ -1,15 +1,16 @@
+import {requestShadows} from './shadows';
 /** WebGL probe, context-loss recovery, adaptive DPR, hidden-tab pause. */
 export class Resilience{
   avgFps=60; dpr=1; private frames=0; private acc=0; private baseDpr=1;
-  constructor(private renderer:{domElement:HTMLCanvasElement;setPixelRatio:(n:number)=>void},
+  constructor(private renderer:{domElement:HTMLCanvasElement},private setRatio:(n:number)=>void,
               private onToast:(m:string)=>void){
     const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
     this.baseDpr=Math.min(devicePixelRatio||1,mobile?1.5:2);
-    this.dpr=this.baseDpr; renderer.setPixelRatio(this.dpr);
+    this.dpr=this.baseDpr;setRatio(this.dpr);
     const c=renderer.domElement;
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();
-      onToast('Restoring 3D viewport…');});
-    c.addEventListener('webglcontextrestored',()=>onToast('3D viewport restored'));
+      onToast('Restoring the 3D view…');});
+    c.addEventListener('webglcontextrestored',()=>{requestShadows(4);onToast('3D view restored');});
   }
   static webglOk():boolean{
     try{const c=document.createElement('canvas');
@@ -33,10 +34,10 @@ export class Resilience{
       this.avgFps=Math.round(this.frames/this.acc);this.frames=0;this.acc=0;
       if(this.avgFps<28&&this.dpr>1){
         this.dpr=Math.max(1,+(this.dpr-0.25).toFixed(2));
-        this.renderer.setPixelRatio(this.dpr);}
+        this.setRatio(this.dpr);}
       else if(this.avgFps>55&&this.dpr<this.baseDpr){
         this.dpr=Math.min(this.baseDpr,+(this.dpr+0.25).toFixed(2));
-        this.renderer.setPixelRatio(this.dpr);}
+        this.setRatio(this.dpr);}
     }
   }
 }

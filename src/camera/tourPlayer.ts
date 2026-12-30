@@ -36,9 +36,9 @@ export class TourPlayer{
   private go(){
     const stop=this.currentStop,p=presetById(stop.presetId)!;
     this.onCue?.(stop);
-    const flight=this.rig.goTo(p,this.reducedMotion);
+    const flight=this.rig.goTo(p,this.reducedMotion,this.reducedMotion||p.mode==='ORTHO'?undefined:2.1/this.speed);
     this.dwell=stop.dwell/this.speed;
-    this.wait=flight/this.speed+this.dwell;this.dwellProgress=0;this.driftT=0;}
+    this.wait=flight+this.dwell;this.dwellProgress=0;this.driftT=0;}
   update(dt:number){
     if(this.status!=='PLAYING')return;
     this.wait-=dt;
@@ -46,7 +46,7 @@ export class TourPlayer{
     this.dwellProgress=1-dwellLeft/this.dwell;
     // Ken Burns dwell drift once flight done
     if(!this.reducedMotion&&this.wait<this.dwell&&!this.rig.flying){
-      this.driftT+=dt;this.rig.drift(dt,this.driftT);}
+      this.driftT+=dt;this.rig.drift(this.driftT);}
     if(this.wait<=0){
       if(this.index>=this.stopCount-1&&!this.loop){this.stop();return;}
       this.index=(this.index+1)%this.stopCount;this.go();}

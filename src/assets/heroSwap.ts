@@ -1,10 +1,13 @@
+import {getMaterial} from '../materials/materialLibrary';
 import * as THREE from 'three';
-import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loadGLB} from '../engine/assetLoader';
+import {cleanGeometry,heightClass} from './zoneSwap';
+import {markFurniture} from '../camera/occupancy';
+import {requestShadows} from '../scene/shadows';
 import {upgradeLoadedMaterials,shadowPolicy} from '../materials/upgradeLoadedMaterials';
 import {MODEL_PACKS} from './manifest';
-import {showLoaderOverlay,setLoaderProgress,hideLoaderOverlay} from '../ui/loaderOverlay';
-import {bboxOf,fmtBox} from './bboxAlign';
+import {bboxOf} from './bboxAlign';
 import type {DoorController} from '../interaction/doorController';
 import type {CutawayController} from '../interaction/cutawayController';
 
@@ -30,9 +33,12 @@ const XFORM:Record<Sub,{s:number;ox:number;oz:number}>={
 const TARGET:Record<Sub,{bx:[number,number];by:[number,number]}>={
   living:{bx:[6.8,14.28],by:[4.22,10.22]},
   foyer:{bx:[8.2,11.32],by:[0.3,4.1]},
-  puja:{bx:[5.85,8.02],by:[2.3,4.1]}};
-const TALL=/MarbleSlab|SlatBacking|SlatBrass|Jaali|Backlight|Frame_|Reveal_|Architrave|Jamb|Header|Mirror|Corner_Ring|Carcass|Shutter|Cornice|Cabinet|Wardrobe|Closet|Medallion/i;
+  puja:{bx:[5.85,8.2],by:[2.3,4.1]}};
+/** focal pieces keep more height than the 1.2 m slice */
+const FOCAL=/MarbleSlab|BrassInlay|Slat|Flute|TV|LED|Jaali|Backlight|Medallion|Corner_Ring|Reveal|Frame_|Mirror/i;
 const DOOR_CENTRE_X=3.975;
+/** local offsets: dining to the east wall, sofa off the walkway, puja cabinet flush to the east wall */
+const OFFSET:Record<string,[number,number]>={dining:[.22,-.35],sofa:[-.18,.15],cabinet:[.5,0]};
 
 export interface HeroStats{loaded:boolean;status:string;meshCount:number;triangles:number;
   drawCalls:number;replacedProxies:string[];doorAttached:boolean;pujaOwner:string;
@@ -41,37 +47,15 @@ const stats:HeroStats={loaded:false,status:'pending',meshCount:0,triangles:0,dra
   replacedProxies:[],doorAttached:false,pujaOwner:PUJA_OWNER,bboxWarnings:[],groups:{}};
 export const getHeroStats=()=>({...stats,bboxWarnings:[...stats.bboxWarnings]});
 
-function normalizeGeo(mesh:THREE.Mesh):THREE.BufferGeometry{
-  let g=mesh.geometry.clone();g.applyMatrix4(mesh.matrixWorld);
-  // Part 8.5 planar UVs: dining marble top (XZ) + Nero TV slabs (ZY)
-  if(/Table_Top_Marble|MarbleSlab/.test(mesh.name)){
-    const pos=g.attributes.position,uv=new Float32Array(pos.count*2);
-    const top=/Table_Top/.test(mesh.name);
-    for(let i=0;i<pos.count;i++){
-      uv[i*2]=(top?pos.getX(i):pos.getZ(i))*0.55;
-      uv[i*2+1]=(top?pos.getZ(i):pos.getY(i))*0.55;}
-    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));}
-  for(const name of Object.keys(g.attributes))
-    if(!['position','normal','uv'].includes(name))g.deleteAttribute(name);
-  if(!g.attributes.normal)g.computeVertexNormals();
-  if(!g.attributes.uv){const n=g.attributes.position.count;
-    g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));}
-  if(!g.index)g=mergeVertices(g);
-  return g;}
-
 export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
   cutaway:CutawayController,renderer:THREE.WebGLRenderer){
   const pack=MODEL_PACKS.find(p=>p.id==='core-living-foyer-puja');
   if(!pack||pack.status!=='ready'){stats.status='pending-manifest';return stats;}
-  showLoaderOverlay();
   try{
-    const scene=await loadGLB(pack.url,(loaded,total)=>{
-      const denom=total>0?total:pack.sizeBytes;
-      setLoaderProgress(Math.min(96,loaded/denom*100));});
-    setLoaderProgress(97);
+    const scene=await loadGLB(pack.url);
     upgradeLoadedMaterials(scene);scene.updateMatrixWorld(true);
     // --- classify + bucket ---
-    const buckets=new Map<string,{sub:Sub;tall:boolean;region:string;mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>();
+    const buckets=new Map<string,{sub:Sub;kind:string;region:string;mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>();
     const leafGeos:{L:Map<string,{mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>;
                     R:Map<string,{mat:THREE.Material;geos:THREE.BufferGeometry[];names:string[]}>}
       ={L:new Map(),R:new Map()};
@@ -95,17 +79,19 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
         leafBox[side].union(b);
         const key=mats[0].uuid;
         if(!leafGeos[side].has(key))leafGeos[side].set(key,{mat:mats[0],geos:[],names:[]});
-        const e=leafGeos[side].get(key)!;e.geos.push(normalizeGeo(o));e.names.push(o.name);return;}
-      const tall=TALL.test(o.name)&&(b.max.y-b.min.y)>0.55;
+        const e=leafGeos[side].get(key)!;e.geos.push(cleanGeometry(o));e.names.push(o.name);return;}
+      const t0=XFORM[sub],hc=heightClass(o.name,b.min.y*t0.s,b.max.y*t0.s);
+      const focal=FOCAL.test(o.name)&&!(sub==='puja'&&(b.min.x+b.max.x)/2>1.3)&&(sub!=='foyer'||/^Mirror/.test(o.name));
+      const kind=hc==='low'?'static':focal?(b.min.y*t0.s>1.55?'above':'hero'):hc;
       // Part 8.5b: dining pushed NE wall, sofa SW -> clear sofa-dining walkway
       // Final polish: SideTable_* parts share sofa offset (split offsets caused stray brass disc+stem)
-      const region=sub==='living'?(/^SideTable_/.test(o.name)?'sofa':c.x>=5.0?'dining':c.x>=0.8?'sofa':'tv'):'';
-      const key=`${sub}|${region}|${tall?'tall':'static'}|${mats[0].uuid}`;
-      if(!buckets.has(key))buckets.set(key,{sub,tall,region,mat:mats[0],geos:[],names:[]});
-      const e=buckets.get(key)!;e.geos.push(normalizeGeo(o));e.names.push(o.name);});
+      const region=sub==='living'?(/^SideTable_/.test(o.name)?'sofa':c.x>=5.0?'dining':c.x>=0.8?'sofa':'tv'):sub==='puja'&&c.x>1.3?'cabinet':'';
+      const key=`${sub}|${region}|${kind}|${mats[0].uuid}`;
+      if(!buckets.has(key))buckets.set(key,{sub,kind,region,mat:mats[0],geos:[],names:[]});
+      const e=buckets.get(key)!;const geo=cleanGeometry(o);e.geos.push(geo);e.names.push(o.name);
+      const off=OFFSET[region]??[0,0];markFurniture(o.name,geo,new THREE.Matrix4().makeTranslation(t0.ox,0,t0.oz).scale(new THREE.Vector3(t0.s,t0.s,t0.s)).multiply(new THREE.Matrix4().makeTranslation(off[0],0,off[1])));});
     // --- build subgroup groups ---
     const groups:Record<Sub,THREE.Group>={living:new THREE.Group(),foyer:new THREE.Group(),puja:new THREE.Group()};
-    const tallGroups:THREE.Group[]=[];
     (Object.keys(groups)as Sub[]).forEach(sub=>{
       const g=groups[sub],t=XFORM[sub];
       g.name=sub==='living'?'hero_living_dining':sub==='foyer'?'hero_foyer':'hero_puja';
@@ -115,14 +101,13 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
       const geo=e.geos.length===1?e.geos[0]:mergeGeometries(e.geos,false);
       if(!geo){stats.bboxWarnings.push('merge failed: '+e.names[0]);continue;}
       const m=new THREE.Mesh(geo,e.mat);
-      m.name=`hero_${e.sub}_${e.tall?'tall_':''}${e.mat.name}`;
+      m.name=`hero_${e.sub}_${e.kind}_${e.mat.name}`;
       const pol=shadowPolicy(e.names.join(' '),e.mat);
       m.castShadow=pol.cast;m.receiveShadow=pol.receive;
-      if(e.region==='dining')m.position.set(0.22,0,-0.35); // NE wall-attached
-      if(e.region==='sofa')m.position.set(-0.18,0,0.15); // SW, opens walkway
-      if(e.tall){const tg=new THREE.Group();tg.name=m.name+'_group';tg.add(m);
-        groups[e.sub].add(tg);tallGroups.push(tg);}
-      else groups[e.sub].add(m);
+      const off=OFFSET[e.region];if(off)m.position.set(off[0],0,off[1]);
+      groups[e.sub].add(m);
+      if(e.kind==='hero')cutaway.registerHeroTall(m);else if(e.kind==='tall')cutaway.registerTall(m);
+      else if(e.kind==='above')cutaway.registerHideInCutaway(m);
       mergedMeshes++;mergedTris+=Math.round((geo.index?geo.index.count:geo.attributes.position.count)/3);}
     // --- foyer door hinge pivots (outer edges from leaf bboxes) ---
     const mkPivot=(side:'L'|'R')=>{
@@ -140,8 +125,9 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
       return pivot;};
     const pivotL=mkPivot('L'),pivotR=mkPivot('R');
     doors.attachHeroFoyerDoor(pivotL,pivotR);
+    for(const p of[pivotL,pivotR])p.traverse(o=>{if(o instanceof THREE.Mesh){const n=(o.material as THREE.Material).name;
+      if(n==='walnutDark'||n==='cabinetWood')o.material=getMaterial('doorWood');else if(n==='walnutFlute')o.material=getMaterial('doorFlute');}});
     cutaway.registerDoor(pivotL);cutaway.registerDoor(pivotR);
-    tallGroups.forEach(g=>cutaway.registerHeroTall(g));
     // --- bbox audit (root-local x=bx, z=-by) ---
     root.updateMatrixWorld(true);
     (Object.keys(groups)as Sub[]).forEach(sub=>{
@@ -153,20 +139,17 @@ export async function loadHeroPack(root:THREE.Object3D,doors:DoorController,
       const t=TARGET[sub],tol=0.06;
       if(bx[0]<t.bx[0]-tol||bx[1]>t.bx[1]+tol||by[0]<t.by[0]-tol||by[1]>t.by[1]+tol)
         stats.bboxWarnings.push(`${sub} outside target: ${stats.groups[sub]} vs bx${t.bx} by${t.by}`);
-      console.info('[hero]',sub,stats.groups[sub],fmtBox(b));});
+      });
     // --- atomic proxy swap (only on success) ---
     for(const name of['proxy_living_dining','proxy_foyer','proxy_puja']){
       const p=root.getObjectByName(name);
       if(p){p.visible=false;stats.replacedProxies.push(name);}}
-    (window as any).__SHOWROOM_PUJA_OWNER__=PUJA_OWNER;
+    requestShadows(3);
     stats.loaded=true;stats.status='ready';stats.meshCount=mergedMeshes;
     stats.triangles=mergedTris;stats.doorAttached=doors.heroAttached;
     stats.drawCalls=renderer.info.render.calls;
-    console.info(`[hero] ${srcMeshes} src meshes/${srcTris} tris -> ${mergedMeshes} merged/${mergedTris} tris`);
-    setLoaderProgress(100);setTimeout(hideLoaderOverlay,250);
   }catch(err){
     stats.status='fallback-proxies';stats.loaded=false;
     console.warn('[hero] GLB load failed, proxies remain',err);
-    setLoaderProgress(100,'HERO INTERIORS UNAVAILABLE — PROXY VIEW');
-    setTimeout(hideLoaderOverlay,1600);}
+  }
   return stats;}

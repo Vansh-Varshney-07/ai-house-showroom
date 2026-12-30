@@ -6,7 +6,7 @@ export type MaterialKey='boucleIvory'|'boucleSeat'|'boucleTaupe'|'cognacAccent'|
  'deckTeak'|'marbleLight'|'marbleWhite'|'marbleNero'|'brassBrushed'|'brassAntique'|'bronzeDark'|'bronzeGlassHero'|
  'archGlass'|'windowGlass'|'travertineFloor'|'travertineCoping'|'poolTile'|'poolWater'|'foliage'|'foliageBright'|
  'planterCharcoal'|'soil'|'wallPlaster'|'wallCap'|'jaaliBacklit'|'tvScreen'|'ledWarm'|'poolLight'|'mossLawn'|'whiteCeramic'|
- 'mirrorGlass'|'rugBorder'|'shadowReveal';
+ 'mirrorGlass'|'rugBorder'|'shadowReveal'|'sheerFabric'|'blackoutFabric'|'ceilingPaint'|'fabricLinen'|'cabinetWood'|'counterStone'|'doorWood'|'doorFlute'|'lacquerTaupe';
 type Mat=THREE.MeshStandardMaterial|THREE.MeshPhysicalMaterial;
 const registry=new Map<MaterialKey,Mat>(); const baseEnv=new Map<THREE.Material,number>();
 let moodEnvScale=1,orthoEnvTarget=1,orthoEnvFactor=1;
@@ -37,9 +37,9 @@ function buildAll(){
   const trav=PT.travertineStoneTile(),brushed=PT.brushedMetal(),plaster=PT.repeated(PT.wallPlaster(),4);
   const phys=(o:THREE.MeshPhysicalMaterialParameters)=>new THREE.MeshPhysicalMaterial(o);
   const std=(o:THREE.MeshStandardMaterialParameters)=>new THREE.MeshStandardMaterial(o);
-  reg('boucleIvory',phys({color:0xdad1c2,map:boucle.map,roughnessMap:boucle.roughnessMap,normalMap:boucle.normalMap,
+  reg('boucleIvory',phys({color:0xf0e8da,map:boucle.map,roughnessMap:boucle.roughnessMap,normalMap:boucle.normalMap,
     normalScale:new THREE.Vector2(.85,.85),roughness:.96,sheen:.45,sheenRoughness:.8,sheenColor:new THREE.Color(0xe6ddcd),envMapIntensity:.28}));
-  reg('boucleSeat',phys({color:0xd8cdb8,map:boucle.map,normalMap:boucle.normalMap,roughness:.96,sheen:.6,
+  reg('boucleSeat',phys({color:0xeee4d2,map:boucle.map,normalMap:boucle.normalMap,roughness:.96,sheen:.6,
     sheenRoughness:.82,sheenColor:new THREE.Color(0xe2d8c6),envMapIntensity:.26}));
   reg('boucleTaupe',phys({color:0xb5a894,map:boucle.map,normalMap:boucle.normalMap,roughness:.94,sheen:.5,
     sheenRoughness:.85,sheenColor:new THREE.Color(0xd3c6ae),envMapIntensity:.24}));
@@ -71,17 +71,17 @@ function buildAll(){
     normalScale:new THREE.Vector2(.35,.35),roughness:.42,envMapIntensity:.45}));
   reg('travertineCoping',std({color:0xd9cfbc,map:trav.map,normalMap:trav.normalMap,normalScale:new THREE.Vector2(.55,.55),roughness:.68,envMapIntensity:.45}));
   const mosaic=PT.poolMosaic();
-  reg('poolTile',std({color:0xffffff,map:mosaic.map,roughnessMap:mosaic.roughnessMap,normalMap:mosaic.normalMap,
+  reg('poolTile',std({color:0xffffff,map:mosaic.map,emissive:0x2fc4dc,emissiveMap:mosaic.map,emissiveIntensity:.25,roughnessMap:mosaic.roughnessMap,normalMap:mosaic.normalMap,
     normalScale:new THREE.Vector2(.4,.4),roughness:.26,metalness:.04,envMapIntensity:.4}));
   const water=PT.waterNormalSet();
-  reg('poolWater',phys({color:0x0f7d99,normalMap:water.normalMap,normalScale:new THREE.Vector2(.28,.28),roughness:.18,
-    transparent:true,opacity:.62,depthWrite:false,clearcoat:.3,clearcoatRoughness:.18,envMapIntensity:.25})); // Part8.5 clarity
+  reg('poolWater',phys({color:0x14a0b4,normalMap:water.normalMap,normalScale:new THREE.Vector2(.28,.28),roughness:.12,
+    transparent:true,opacity:.5,depthWrite:false,clearcoat:.3,clearcoatRoughness:.18,envMapIntensity:.25})); // Part8.5 clarity
   reg('foliage',std({color:0x3b6f35,roughness:.86,envMapIntensity:.3}));
   reg('foliageBright',std({color:0x4d7d38,roughness:.72,envMapIntensity:.3}));
   reg('planterCharcoal',std({color:0x4c4a48,roughness:.9,envMapIntensity:.3}));
   reg('soil',std({color:0x2d2219,roughness:1,envMapIntensity:.15}));
-  reg('wallPlaster',std({color:0xdcd4c6,map:plaster.map,normalMap:plaster.normalMap,normalScale:new THREE.Vector2(.2,.2),roughness:.90,envMapIntensity:.22})); // lime-plaster micro-grain
-  reg('wallCap',std({color:0x342c24,roughness:.55,metalness:.25,envMapIntensity:.4}));
+  reg('wallPlaster',std({color:0xf6f0e6,map:plaster.map,normalMap:plaster.normalMap,normalScale:new THREE.Vector2(.2,.2),roughness:.90,envMapIntensity:.22})); // lime-plaster micro-grain
+  reg('wallCap',std({color:0x4a3e33,roughness:.5,metalness:.3,envMapIntensity:.45}));
   const jaali=PT.jaaliBacklit();
   reg('jaaliBacklit',std({color:0x8a6a34,map:jaali.map,normalMap:jaali.normalMap,normalScale:new THREE.Vector2(.7,.7),emissive:0xffcb82,emissiveMap:jaali.map,emissiveIntensity:.75,
     roughness:.42,metalness:.7,envMapIntensity:.8}));
@@ -94,7 +94,17 @@ function buildAll(){
   // Part 7 hero GLB additions
   reg('mirrorGlass',phys({color:0xd8dfe3,metalness:.96,roughness:.05,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.35}));
   reg('rugBorder',std({color:0x786653,map:rug.map,normalMap:rug.normalMap,roughness:.98,envMapIntensity:.18}));
-  reg('shadowReveal',std({color:0x1c1612,roughness:.9,envMapIntensity:.1}));
+  const linen=PT.repeated(PT.boucleWeave(),1);
+  reg('sheerFabric',phys({color:0xf4efe6,roughness:.9,transparent:true,opacity:.66,side:THREE.DoubleSide,depthWrite:false,sheen:.4,sheenColor:new THREE.Color(0xffffff),envMapIntensity:.4}));
+  reg('blackoutFabric',phys({color:0xb7a88f,normalMap:linen.normalMap,normalScale:new THREE.Vector2(.3,.3),roughness:.92,side:THREE.DoubleSide,sheen:.4,sheenColor:new THREE.Color(0xe0d2ba),envMapIntensity:.3}));
+  // separate copies so a finish only changes the thing it names
+  const copy=(from:MaterialKey,to:MaterialKey)=>reg(to,getMaterial(from).clone() as Mat);
+  copy('walnutDark','cabinetWood');copy('marbleWhite','counterStone');copy('walnutFlute','doorFlute');
+  reg('doorWood',std({color:0x5f4432,roughness:.5,envMapIntensity:.45}));
+  reg('lacquerTaupe',std({color:0xb8ab98,roughness:.48,envMapIntensity:.5}));
+  reg('ceilingPaint',std({color:0xefe9df,roughness:.95,envMapIntensity:.5}));
+  reg('fabricLinen',phys({color:0xe6dfd2,normalMap:linen.normalMap,normalScale:new THREE.Vector2(.25,.25),roughness:.9,sheen:.3,sheenColor:new THREE.Color(0xf2ece0),envMapIntensity:.3}));
+  reg('shadowReveal',std({color:0x3a2e25,roughness:.9,envMapIntensity:.1}));
   // Randomness proof (2026-12-29): subtle tonal/roughness noise on walls +
   // boucle fabric, shader-masked to the living region only (see randomness.ts).
   applyMaskedRandomness(getMaterial('wallPlaster'),'wall-living',0.05,0.06,1.4);
@@ -104,10 +114,11 @@ function buildAll(){
   void rendererRef;
 }
 /** mood emissive scaling (lightingRig) */
+export const emissiveBase={jaali:.85,led:.9,pool:.8};
 export function setEmissiveMood(jaali:number,led:number,pool:number){
-  (getMaterial('jaaliBacklit') as THREE.MeshStandardMaterial).emissiveIntensity=jaali;
-  (getMaterial('ledWarm') as THREE.MeshStandardMaterial).emissiveIntensity=led;
-  (getMaterial('poolLight') as THREE.MeshStandardMaterial).emissiveIntensity=pool;}
+  Object.assign(emissiveBase,{jaali,led,pool});
+  getMaterial('jaaliBacklit').emissiveIntensity=jaali;getMaterial('ledWarm').emissiveIntensity=led;
+  getMaterial('poolLight').emissiveIntensity=pool;getMaterial('poolTile').emissiveIntensity=.1+pool*.22;}
 /** scroll pool water normals (dual-direction via offset+rotation drift) */
 export function tickPoolWater(dt:number){
   const m=getMaterial('poolWater') as THREE.MeshPhysicalMaterial;
@@ -116,26 +127,33 @@ export function tickPoolWater(dt:number){
 /** Part 5 concept palettes: live colour swaps on singleton materials (no downloads). */
 export type ConceptId='c1'|'c2'|'c3';
 const CONCEPT_COLORS:Record<ConceptId,Partial<Record<MaterialKey,number>>>={
-  c2:{marbleLight:0xede5d6,marbleWhite:0xf5efe4,boucleIvory:0xdad1c2,boucleSeat:0xd8cdb8,
+  c2:{marbleLight:0xede5d6,marbleWhite:0xf5efe4,boucleIvory:0xf0e8da,boucleSeat:0xeee4d2,
     boucleTaupe:0xb5a894,walnutDark:0xf0e2d0,walnutFlute:0x5f4432,brassBrushed:0xd4b16e,
-    brassAntique:0xbe995b,wallPlaster:0xdcd4c6,wovenRug:0xffffff,cognacAccent:0x9e6540,
-    whiteCeramic:0xd8d0bf,deckTeak:0xffffff},
+    brassAntique:0xbe995b,wallPlaster:0xf6f0e6,wovenRug:0xffffff,cognacAccent:0x9e6540,
+    whiteCeramic:0xe6dfd2,deckTeak:0xffffff,cabinetWood:0xf0e2d0,counterStone:0xf5efe4,doorFlute:0x5f4432,doorWood:0x5f4432},
   c1:{marbleLight:0xd8c3a5,marbleWhite:0xe0cdb2,boucleIvory:0xe0d4bd,boucleSeat:0xdbccb0,
     boucleTaupe:0xcbb894,walnutDark:0xf5e3c2,walnutFlute:0x8a6a4a,brassBrushed:0xc9a877,
-    brassAntique:0xbfa07c,wallPlaster:0xe8ddca,wovenRug:0xe8dcc4,cognacAccent:0xb07a4e,
-    whiteCeramic:0xe8dfcc,deckTeak:0xf0dcbc},
+    brassAntique:0xbfa07c,wallPlaster:0xecdcc2,wovenRug:0xe8dcc4,cognacAccent:0xb07a4e,
+    whiteCeramic:0xe8dfcc,deckTeak:0xf0dcbc,cabinetWood:0xf5e3c2,counterStone:0xe0cdb2,doorFlute:0x8a6a4a,doorWood:0x8a6a4a},
   c3:{marbleLight:0x8f8a94,marbleWhite:0xa39da6,boucleIvory:0xb8a894,boucleSeat:0xac9c84,
     boucleTaupe:0x9a8870,walnutDark:0xb99f88,walnutFlute:0x3d2c20,brassBrushed:0xc7a24e,
-    brassAntique:0xa8843e,wallPlaster:0xcac0b2,wovenRug:0xbfae96,cognacAccent:0x7d4f30,
-    whiteCeramic:0xcfc8bc,deckTeak:0xc4a888}};
-const conceptClones=new Map<MaterialKey,THREE.MeshStandardMaterial[]>();
-/** Part 8.5: clipped tall-group material clones still follow concept retints. */
-export function registerConceptClone(key:string,m:THREE.Material){
-  const k=key as MaterialKey;
-  conceptClones.set(k,[...(conceptClones.get(k)??[]),m as THREE.MeshStandardMaterial]);}
-export function applyConceptPalette(c:ConceptId){
-  const colors=CONCEPT_COLORS[c];
-  (Object.keys(colors) as MaterialKey[]).forEach(k=>{
-    const m=getMaterial(k) as THREE.MeshStandardMaterial;
-    m.color.setHex(colors[k]!);m.needsUpdate=true;
-    (conceptClones.get(k)??[]).forEach(cl=>{cl.color.setHex(colors[k]!);cl.needsUpdate=true;});});}
+    brassAntique:0xa8843e,wallPlaster:0xb9aea2,wovenRug:0xbfae96,cognacAccent:0x7d4f30,
+    whiteCeramic:0xcfc8bc,deckTeak:0xc4a888,cabinetWood:0xb99f88,counterStone:0xa39da6,doorFlute:0x3d2c20,doorWood:0x3d2c20}};
+const clones=new Map<string,THREE.MeshStandardMaterial[]>();
+/** Clipped copies of a library material follow every re-tint of the original. */
+export function registerConceptClone(key:string,m:THREE.Material){clones.set(key,[...(clones.get(key)??[]),m as THREE.MeshStandardMaterial]);}
+const fades=new Map<THREE.MeshStandardMaterial,{from:THREE.Color;to:THREE.Color;t:number}>();
+export function fadeColor(m:THREE.MeshStandardMaterial,hex:number){fades.set(m,{from:m.color.clone(),to:new THREE.Color(hex),t:0});}
+/** 0.3 s colour glide for concept and finish changes */
+export function tickColorFades(dt:number){fades.forEach((f,m)=>{f.t=Math.min(1,f.t+dt/.3);m.color.copy(f.from).lerp(f.to,f.t);if(f.t>=1)fades.delete(m);});}
+let concept:ConceptId='c2';const overrides=new Map<MaterialKey,number>();
+export const conceptColor=(k:MaterialKey)=>CONCEPT_COLORS[concept][k]??CONCEPT_COLORS.c2[k]??baseColor.get(k)??0xffffff;
+const baseColor=new Map<MaterialKey,number>();
+function tint(k:MaterialKey){
+  const m=getMaterial(k);if(!baseColor.has(k))baseColor.set(k,m.color.getHex());
+  const c=overrides.get(k)??conceptColor(k);fadeColor(m,c);(clones.get(k)??[]).forEach(x=>fadeColor(x,c));}
+export function applyConceptPalette(c:ConceptId){concept=c;(Object.keys(CONCEPT_COLORS.c2) as MaterialKey[]).forEach(tint);}
+/** finish override; null returns the material to the active concept */
+export function overrideColor(k:MaterialKey,hex:number|null){
+  if(!baseColor.has(k))baseColor.set(k,getMaterial(k).color.getHex());
+  if(hex===null)overrides.delete(k);else overrides.set(k,hex);tint(k);}

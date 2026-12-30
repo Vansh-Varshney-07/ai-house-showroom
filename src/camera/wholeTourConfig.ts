@@ -1,19 +1,20 @@
-export interface TourStop{id:string;presetId:string;caption:string;dims:string;
-  dwell:number;cue?:'doors-open'|'deck-glass-open';mood?:string}
+import {CELLS} from '../data/layout';
+export interface TourStop{id:string;presetId:string;caption:string;dims:string;dwell:number;doors?:string[];curtains?:boolean;mood?:'DAY'|'GOLDEN'|'NIGHT'}
+const dims=(id:string)=>{const c=CELLS.find(k=>k.id===id)!;return`${(c.x1-c.x0).toFixed(1)} × ${(c.y1-c.y0).toFixed(1)} m`;};
+const D=3.1;
 export const FULL_TOUR:TourStop[]=[
- {id:'hero',presetId:'isometric',caption:'Hero Cutaway',dims:'20.0 × 13.75 m',dwell:4.5},
- {id:'foyer',presetId:'foyer',caption:'Foyer Entrance',dims:'3.1 × 3.65 m',dwell:3.4,cue:'doors-open'},
- {id:'living',presetId:'living-dining',caption:'Grand Living & Dining',dims:'7.7 × 6.25 m',dwell:3.4},
- {id:'puja',presetId:'puja',caption:'Puja Room (Empty) — entry from Drawing',dims:'2.35 × 1.8 m',dwell:3.4,mood:'NIGHT'},
- {id:'kitchen',presetId:'kitchen',caption:'Kitchen & Island — entry from Drawing beside Puja',dims:'Kitchen 5.85 × 3.65 m + Utility',dwell:3.4},
- {id:'pantry',presetId:'pantry-utility',caption:'Pantry & Utility',dims:'West bay',dwell:3.4},
- {id:'dining',presetId:'dining-detail',caption:'Dining Detail',dims:'8-seater oval',dwell:3.4},
- {id:'deck',presetId:'deck-pool',caption:'Deck, Pergola & Pool',dims:'7.7 × 3.4 m',dwell:3.4,cue:'deck-glass-open',mood:'NIGHT'},
- {id:'master',presetId:'master-suite',caption:'Master Suite',dims:'4.8 × 3.75 m',dwell:3.4},
- {id:'master-bath',presetId:'master-bath',caption:'Master Bath & Wardrobe',dims:'5.6 × 2.85 m',dwell:3.4},
- {id:'junior',presetId:'junior-suite',caption:'Junior Suite',dims:'4.8 × 3.65 m',dwell:3.4},
- {id:'baths',presetId:'baths-closets',caption:'Dressing, Closet & Bath',dims:'Rooms 1–3',dwell:3.4},
- {id:'bed3',presetId:'bed3-gaming',caption:'Bed 3 & Gaming Mini',dims:'6.7 × 3.75 m',dwell:3.4,mood:'NIGHT'},
- {id:'plan',presetId:'top-down',caption:'Top-Down 2D Plan',dims:'20.0 × 13.75 m',dwell:4.5,mood:'DAY'}];
-export const QUICK_TOUR=FULL_TOUR.filter(s=>
-  ['hero','foyer','living','puja','kitchen','deck','bed3'].includes(s.id));
+ {id:'hero',presetId:'isometric',caption:'The Residence',dims:'20 × 15 m · 3,250 sq.ft.',dwell:4,mood:'GOLDEN'},
+ {id:'foyer',presetId:'foyer',caption:'Foyer Entrance',dims:dims('EntranceFoyer'),dwell:D,doors:['foyer'],mood:'GOLDEN'},
+ {id:'living',presetId:'living-dining',caption:'Grand Living & Dining',dims:dims('Drawing'),dwell:D+.4,mood:'GOLDEN'},
+ {id:'puja',presetId:'puja',caption:'Puja Room, entered from the living side',dims:dims('PujaRoom'),dwell:D,mood:'NIGHT'},
+ {id:'dining',presetId:'dining-detail',caption:'Dining for Eight',dims:'Oval Calacatta top',dwell:D,mood:'NIGHT'},
+ {id:'deck',presetId:'deck-pool',caption:'Deck, Pergola & Pool',dims:dims('DeckPool'),dwell:D+.4,doors:['deck'],curtains:true,mood:'NIGHT'},
+ {id:'master',presetId:'master-suite',caption:'Master Suite',dims:dims('Bedroom1'),dwell:D,doors:['master'],curtains:true,mood:'GOLDEN'},
+ {id:'master-bath',presetId:'master-bath',caption:'Master Bath & Wardrobe',dims:dims('BathWardrobeEast'),dwell:D,mood:'GOLDEN'},
+ {id:'junior',presetId:'junior-suite',caption:'Junior Suite',dims:dims('Bedroom2'),dwell:D,mood:'GOLDEN'},
+ {id:'baths',presetId:'baths-closets',caption:'Dressing, Closet & Washroom',dims:'Three separate rooms',dwell:D,mood:'GOLDEN'},
+ {id:'kitchen',presetId:'kitchen',caption:'Kitchen & Island, beside the Puja room',dims:dims('KitchenBlock'),dwell:D,mood:'GOLDEN'},
+ {id:'pantry',presetId:'pantry-utility',caption:'Pantry & Utility',dims:dims('KitchenUtility'),dwell:D,mood:'GOLDEN'},
+ {id:'bed3',presetId:'bed3-gaming',caption:'Bedroom 3 & Gaming Lounge',dims:dims('Bed3Block'),dwell:D,mood:'NIGHT'},
+ {id:'plan',presetId:'top-down',caption:'The Complete Plan',dims:'20 × 15 m',dwell:4,mood:'DAY'}];
+export const QUICK_TOUR=['hero','foyer','living','puja','deck','kitchen'].map(id=>FULL_TOUR.find(s=>s.id===id)!);
