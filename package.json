@@ -4,18 +4,25 @@
   },
   "devDependencies": {
     "@types/three": "^0.160.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.4.0",
     "vite": "^5.2.0"
   },
   "name": "ai-house-showroom",
   "private": true,
   "scripts": {
-    "build": "node scripts/unpack-models.mjs && tsc --noEmit && vite build",
+    "build": "node scripts/unpack-models.mjs && node scripts/gen-interactables.mjs && tsc --noEmit && vite build",
     "dev": "vite",
     "preview": "vite preview",
     "export:models": "blender -b --python tools/blender/export_showroom_glb.py -- --pack all --items-dir ../items --out-dir public/models && node scripts/generate-model-manifest.mjs",
     "manifest:models": "node scripts/generate-model-manifest.mjs",
-    "optimize:models": "node scripts/optimize-models.mjs"
+    "optimize:models": "node scripts/optimize-models.mjs",
+    "test": "node scripts/verify.mjs",
+    "test:walk": "node scripts/verify.mjs walk",
+    "shots": "node scripts/shots.mjs out/verify_shots",
+    "serve:https": "node scripts/serve-https.mjs",
+    "test:loading": "node scripts/verify-loading.mjs",
+    "report": "node scripts/report.mjs"
   },
   "type": "module",
   "version": "0.1.0"
